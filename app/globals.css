@@ -346,6 +346,78 @@ body {
   color: var(--mist);
 }
 
+.provider-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-family: var(--brand);
+  font-size: 0.8rem;
+  color: var(--mist);
+}
+
+.provider-label {
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--gold-dim);
+}
+
+.provider-pick select {
+  appearance: none;
+  min-height: 2.1rem;
+  padding: 0.35rem 1.75rem 0.35rem 0.7rem;
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(45deg, transparent 50%, var(--mist) 50%) calc(100% - 14px) / 5px 5px no-repeat,
+    linear-gradient(135deg, var(--mist) 50%, transparent 50%) calc(100% - 9px) / 5px 5px no-repeat,
+    rgba(7, 16, 20, 0.85);
+  color: var(--foam);
+  font-family: var(--brand);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.provider-pick select:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.provider-status {
+  margin: 0 0 1.15rem;
+  font-family: var(--brand);
+  font-size: 0.82rem;
+  color: var(--mist);
+}
+
+.provider-status strong {
+  color: var(--foam);
+  font-weight: 700;
+}
+
+.provider-notice {
+  color: var(--gold);
+}
+
+.error-line {
+  color: #f0a0a0;
+  font-family: var(--brand);
+  font-size: 0.9rem;
+}
+
+.loading-hint {
+  margin-top: 1rem !important;
+}
+
+.passage.is-loading {
+  opacity: 0.72;
+}
+
+.btn.choice:disabled {
+  opacity: 0.55;
+  cursor: wait;
+}
+
 .stage {
   min-height: 14rem;
 }

@@ -1,20 +1,34 @@
 # Interactive Fiction Experiment 1
 
 Light pages for interactive-fiction authors who want drafting to feel like play.
+Story beats in the writing loop are **LLM-generated** (not static), with swappable providers.
 
 ## Pages
 
-- `index.html` — author-as-player writing loop + tiny draft beat
-- `sheet.html` — IF Sheet: scenes as columns, variables as rows, Excel-style formulas
+- `/` — author-as-player writing loop + LLM draft beat
+- `/sheet.html` — IF Sheet: scenes as columns, variables as rows, Excel-style formulas
+- `/bomb-thrust.html` — preserved Bomb Thrust sketch
+
+## LLM providers
+
+| Provider | Env secret | Notes |
+| --- | --- | --- |
+| **OpenAI** (default) | `OPENAI_API_KEY` | Default when configured |
+| Anthropic | `ANTHROPIC_API_KEY` | Optional |
+| Google Gemini | `GEMINI_API_KEY` | Optional |
+| Mock (offline) | — | Always available; used automatically when a key is unset |
+
+Bind secrets in [Apps → App Secrets](https://cursor.com/dashboard/apps/security/secrets). Local/dev runs without keys use Mock sample text.
 
 ## Open locally
 
 ```bash
-python3 -m http.server 8080 --bind 127.0.0.1
+npm install
+npm run dev
 ```
 
-- Writing loop: `http://127.0.0.1:8080/`
-- IF Sheet: `http://127.0.0.1:8080/sheet.html`
+- Writing loop: `http://127.0.0.1:3000/`
+- IF Sheet: `http://127.0.0.1:3000/sheet.html`
 
 ## IF Sheet (quick)
 
