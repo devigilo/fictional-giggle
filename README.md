@@ -5,7 +5,7 @@ Light pages for interactive-fiction authors who want drafting to feel like play.
 ## Pages
 
 - `index.html` — author-as-player writing loop + tiny draft beat
-- `sheet.html` — IF Sheet: scenes as columns, variables as rows, Excel-style formulas
+- `sheet.html` — IF Sheet: before / scene / after columns, variables as rows, Excel-style formulas
 
 ## Open locally
 
@@ -18,6 +18,6 @@ python3 -m http.server 8080 --bind 127.0.0.1
 
 ## IF Sheet (quick)
 
-- Edit scene names (column headers) and variable names (row labels)
-- Enter values or formulas such as `=A2+1` or `=IF(A2>=2,"yes","no")`
-- Standing-in-scene highlight follows the column you’re editing
+- Fixed columns: **A Before** (world state), **B Scene** (prose), **C After** (world state)
+- Edit the scene name under column B; write scene text in `B1` (row `scene`)
+- Variable rows use Before/After cells — values or formulas such as `=A3+1` or `=IF(C3>=2,"yes","no")`
