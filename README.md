@@ -1,6 +1,11 @@
 # Interactive Fiction Experiment 1
 
-A light webpage for interactive-fiction authors who want drafting to feel like play: stand in the scene, choose a fork as the player would, then write the answer.
+Light pages for interactive-fiction authors who want drafting to feel like play.
+
+## Pages
+
+- `index.html` — author-as-player writing loop + tiny draft beat
+- `sheet.html` — IF Sheet: scenes as columns, variables as rows, Excel-style formulas
 
 ## Open locally
 
@@ -8,10 +13,11 @@ A light webpage for interactive-fiction authors who want drafting to feel like p
 python3 -m http.server 8080 --bind 127.0.0.1
 ```
 
-Visit `http://127.0.0.1:8080`, or open `index.html` directly.
+- Writing loop: `http://127.0.0.1:8080/`
+- IF Sheet: `http://127.0.0.1:8080/sheet.html`
 
-## What’s included
+## IF Sheet (quick)
 
-- Author-as-player hero and writing-loop sketch
-- A tiny draft-by-playing beat with two forks
-- No engine or deep authorship tooling — concept only
+- Edit scene names (column headers) and variable names (row labels)
+- Enter values or formulas such as `=A2+1` or `=IF(A2>=2,"yes","no")`
+- Standing-in-scene highlight follows the column you’re editing

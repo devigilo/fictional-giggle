@@ -1,0 +1,306 @@
+.sheet-page {
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+.sheet-top {
+  padding: clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 4vw, 3rem) 0.5rem;
+}
+
+.sheet-top-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25rem 2rem;
+  max-width: 72rem;
+}
+
+.sheet-brand {
+  display: inline-block;
+  margin: 0 0 0.55rem;
+  font-family: var(--brand);
+  font-weight: 800;
+  font-size: clamp(1.05rem, 0.9rem + 0.8vw, 1.35rem);
+  letter-spacing: -0.03em;
+  color: var(--gold);
+  text-decoration: none;
+  line-height: 1.15;
+}
+
+.sheet-brand:hover {
+  color: #e6d6a4;
+}
+
+.sheet-brand-block h1 {
+  margin: 0 0 0.65rem;
+  font-family: var(--brand);
+  font-weight: 700;
+  font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.6rem);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.sheet-lede {
+  margin: 0;
+  max-width: 38rem;
+  color: var(--mist);
+  font-size: 1.02rem;
+}
+
+.sheet-lede code {
+  font-family: var(--mono);
+  font-size: 0.88em;
+  color: var(--gold);
+}
+
+.sheet-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  font-family: var(--brand);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.sheet-nav a {
+  color: var(--mist);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+
+.sheet-nav a:hover {
+  color: var(--foam);
+  border-bottom-color: var(--line);
+}
+
+.sheet-nav-current {
+  color: var(--gold);
+}
+
+.sheet-main {
+  padding: 1.25rem clamp(1.25rem, 4vw, 3rem) 2.5rem;
+  max-width: 72rem;
+}
+
+.formula-bar {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: center;
+  gap: 0.55rem 0.65rem;
+  margin-bottom: 0.85rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  background: rgba(13, 28, 34, 0.72);
+}
+
+.formula-ref {
+  min-width: 2.5rem;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--gold);
+}
+
+.formula-eq {
+  font-family: var(--mono);
+  color: var(--mist);
+}
+
+.formula-input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--foam);
+  font-family: var(--mono);
+  font-size: 0.92rem;
+  outline: none;
+}
+
+.formula-input::placeholder {
+  color: rgba(155, 184, 176, 0.55);
+}
+
+.sheet-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 0.85rem;
+}
+
+.sheet-hint {
+  margin: 0;
+  color: var(--mist);
+  font-size: 0.95rem;
+}
+
+.sheet-hint strong {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.btn.small {
+  min-height: 2.25rem;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.82rem;
+}
+
+.sheet-scroll {
+  overflow: auto;
+  border: 1px solid var(--line);
+  background: rgba(7, 16, 20, 0.55);
+  max-width: 100%;
+}
+
+.grid {
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 100%;
+  font-size: 0.92rem;
+}
+
+.grid th,
+.grid td {
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.grid th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 0.65rem 0.75rem;
+  background: rgba(20, 48, 58, 0.95);
+  font-family: var(--brand);
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mist);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.grid th.corner {
+  left: 0;
+  z-index: 3;
+  min-width: 8.5rem;
+  color: var(--gold-dim);
+}
+
+.grid th.scene-head {
+  min-width: 9.5rem;
+}
+
+.grid th.scene-head.active-col {
+  color: var(--gold);
+  box-shadow: inset 0 -2px 0 var(--gold-dim);
+}
+
+.grid th.scene-head input,
+.grid td.row-label input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: none;
+  outline: none;
+}
+
+.grid td.row-label {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 8.5rem;
+  padding: 0;
+  background: rgba(13, 28, 34, 0.96);
+  font-family: var(--brand);
+  font-weight: 600;
+  font-size: 0.88rem;
+  color: var(--foam);
+}
+
+.grid td.row-label input {
+  padding: 0.7rem 0.75rem;
+}
+
+.grid td.cell {
+  padding: 0;
+  background: rgba(7, 16, 20, 0.35);
+}
+
+.grid td.cell.active-col {
+  background: rgba(20, 48, 58, 0.28);
+}
+
+.grid td.cell selected,
+.grid td.cell.is-selected {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+  z-index: 1;
+}
+
+.grid td.cell input {
+  display: block;
+  width: 100%;
+  min-width: 8rem;
+  padding: 0.7rem 0.75rem;
+  border: 0;
+  background: transparent;
+  color: var(--foam);
+  font-family: var(--mono);
+  font-size: 0.88rem;
+  outline: none;
+}
+
+.grid td.cell.is-formula input {
+  color: #b7d4cb;
+}
+
+.grid td.cell.is-error input {
+  color: #e8a090;
+}
+
+.sheet-legend {
+  margin: 1rem 0 0;
+  max-width: 44rem;
+  color: var(--mist);
+  font-size: 0.92rem;
+}
+
+.sheet-legend code {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  color: var(--gold-dim);
+}
+
+.sheet-footer a {
+  color: var(--mist);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.sheet-footer a:hover {
+  color: var(--foam);
+}
+
+@media (max-width: 640px) {
+  .formula-bar {
+    grid-template-columns: auto 1fr;
+  }
+
+  .formula-eq {
+    display: none;
+  }
+}

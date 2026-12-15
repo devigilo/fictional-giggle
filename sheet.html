@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>IF Sheet · Interactive Fiction Experiment 1</title>
+    <meta
+      name="description"
+      content="A light interactive-fiction spreadsheet — scenes as columns, variables as rows, formulas across the path."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Syne:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./sheet.css" />
+  </head>
+  <body class="sheet-page">
+    <div class="atmosphere" aria-hidden="true">
+      <div class="fog fog-a"></div>
+      <div class="fog fog-b"></div>
+      <div class="grain"></div>
+    </div>
+
+    <header class="sheet-top">
+      <div class="sheet-top-inner">
+        <div class="sheet-brand-block">
+          <a class="sheet-brand" href="./index.html">Interactive Fiction Experiment 1</a>
+          <h1>IF Sheet</h1>
+          <p class="sheet-lede">
+            Columns are scenes you’re standing in. Rows are variables that travel
+            with you. Write values — or formulas like <code>=A2+1</code> — from
+            inside the path, the same way you’d play it.
+          </p>
+        </div>
+        <nav class="sheet-nav" aria-label="Experiment pages">
+          <a href="./index.html">Writing loop</a>
+          <span class="sheet-nav-current" aria-current="page">IF Sheet</span>
+        </nav>
+      </div>
+    </header>
+
+    <main class="sheet-main">
+      <div class="formula-bar" role="group" aria-label="Formula bar">
+        <span class="formula-ref" id="formula-ref">A1</span>
+        <span class="formula-eq" aria-hidden="true">=</span>
+        <input
+          id="formula-input"
+          class="formula-input"
+          type="text"
+          spellcheck="false"
+          autocomplete="off"
+          aria-label="Cell formula or value"
+          placeholder="Value or =A1+1"
+        />
+      </div>
+
+      <div class="sheet-toolbar">
+        <p class="sheet-hint" id="standing-hint">
+          Standing in <strong id="active-scene-label">Harbor road</strong> —
+          later cells can read earlier ones.
+        </p>
+        <div class="sheet-actions">
+          <button type="button" class="btn ghost small" id="add-var">Add variable</button>
+          <button type="button" class="btn ghost small" id="add-scene">Add scene</button>
+        </div>
+      </div>
+
+      <div class="sheet-scroll" tabindex="0">
+        <table class="grid" id="grid" aria-label="Interactive fiction spreadsheet">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <p class="sheet-legend">
+        Cells accept plain values or formulas starting with
+        <code>=</code>. Reference any cell with Excel-style addresses
+        (<code>A1</code>, <code>B2</code>). Operators:
+        <code>+</code> <code>-</code> <code>*</code> <code>/</code> and parentheses.
+      </p>
+    </main>
+
+    <footer class="footer sheet-footer">
+      <div class="section-inner footer-inner">
+        <span>Interactive Fiction Experiment 1</span>
+        <span class="dot" aria-hidden="true"></span>
+        <span>Author-as-player sheet</span>
+        <span class="dot" aria-hidden="true"></span>
+        <a href="./index.html">Back to writing loop</a>
+      </div>
+    </footer>
+
+    <script src="./sheet.js"></script>
+  </body>
+</html>
