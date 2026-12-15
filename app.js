@@ -1,30 +1,30 @@
 const nodes = {
   start: {
-    meta: "Harbor road · dusk",
+    meta: "Draft · Harbor road · dusk",
     body: [
-      "The lantern at the pier gate is already lit, though the sky still holds a little blue. A note is pinned beneath the glass: <em>Only one of us can go first.</em>",
-      "Behind you, the town is settling. Ahead, the water ticks against the pilings.",
+      "You’re drafting from the pier gate. The lantern is lit early. A note under the glass already feels like a fork waiting to be tested: <em>Only one of us can go first.</em>",
+      "Don’t outline both paths yet. Take one as the player would — then write what that choice demands.",
     ],
     choices: [
-      { label: "Take the note and walk the pier.", next: "pier" },
-      { label: "Leave it. Follow the inland path.", next: "path" },
+      { label: "Play the pier fork — walk out with the note.", next: "pier" },
+      { label: "Play the inland fork — leave the note, climb.", next: "path" },
     ],
   },
   pier: {
-    meta: "On the pier",
+    meta: "Still drafting · pier fork",
     body: [
-      "Salt wind, rope, the soft knock of boats. The note names a boat with a green rail — empty, waiting, as if the story expected you.",
-      "Somewhere under the boards, a fish turns. You have chosen the water’s side of the fork.",
+      "Salt, rope, boats knocking. Because you chose the water, the note can name a boat with a green rail — empty, waiting. That’s the line the fork earned.",
+      "You didn’t plan this from a map. You played into it, then wrote the answer.",
     ],
-    choices: [{ label: "Begin again", next: "start" }],
+    choices: [{ label: "Draft the opening again", next: "start" }],
   },
   path: {
-    meta: "Inland path",
+    meta: "Still drafting · inland fork",
     body: [
-      "Lantern light falls away. The path climbs into wet grass and the smell of thyme. Another light answers from a window uphill — patient, not urgent.",
-      "You have chosen the land’s side of the fork. The pier keeps its secret for another telling.",
+      "Lantern light falls away. Wet grass, thyme, a window answering uphill. Because you left the pier, the land gets the patience — and the pier keeps its secret for another pass.",
+      "Same stance: you chose like a player, then drafted the consequence while the choice was still warm.",
     ],
-    choices: [{ label: "Begin again", next: "start" }],
+    choices: [{ label: "Draft the opening again", next: "start" }],
   },
 };
 
@@ -44,7 +44,7 @@ function render(id) {
 
   node.body.forEach((html, index) => {
     const p = document.createElement("p");
-    if (index === node.body.length - 1 && node.choices.length === 1) {
+    if (index === node.body.length - 1 && id !== "start") {
       p.className = "muted";
     }
     p.innerHTML = html;

@@ -6,12 +6,12 @@
     <title>Interactive Fiction Experiment 1</title>
     <meta
       name="description"
-      content="A light exploration of interactive fiction — stories that branch when a reader chooses."
+      content="Write interactive fiction the way you play it — draft from inside the scene, choose a fork, then answer as the story."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Syne:wght@500;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Syne:wght@500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./styles.css" />
@@ -25,67 +25,82 @@
 
     <header class="hero">
       <p class="brand">Interactive Fiction Experiment 1</p>
-      <h1>Stories that wait for a decision.</h1>
+      <h1>Write like you’re already playing.</h1>
       <p class="lede">
-        A high-level look at branching narrative — where the page becomes a
-        conversation between author and reader.
+        For authors drafting an interactive fiction app: stay inside the scene,
+        take a choice as the player would, then write what the story owes them.
       </p>
       <div class="cta-row">
-        <a class="btn primary" href="#taste">Try a taste</a>
-        <a class="btn ghost" href="#idea">The idea</a>
+        <a class="btn primary" href="#playwrite">Draft a beat</a>
+        <a class="btn ghost" href="#loop">The writing loop</a>
       </div>
     </header>
 
     <main>
-      <section id="idea" class="section idea">
+      <section id="loop" class="section loop">
         <div class="section-inner">
-          <h2>The idea, in brief</h2>
+          <h2>The writing loop</h2>
           <p class="section-lede">
-            Interactive fiction is writing that invites choice. Not a game engine —
-            a literary form with forks in the path.
+            Same stance as play — inhabit, choose, answer — only now you’re
+            drafting the next moment instead of consuming it.
           </p>
 
           <div class="beats" role="list">
             <article class="beat" role="listitem">
               <span class="beat-index">01</span>
-              <h3>A scene</h3>
-              <p>Prose sets a place, a mood, a question. The reader arrives mid-thought.</p>
+              <h3>Stand in the scene</h3>
+              <p>
+                Write from where the player is standing. Mood, pressure, and
+                what’s unfinished come before outlining the whole map.
+              </p>
             </article>
             <article class="beat" role="listitem">
               <span class="beat-index">02</span>
-              <h3>A fork</h3>
-              <p>Two or three lines of agency. Each choice is also a sentence the author wrote.</p>
+              <h3>Choose as they would</h3>
+              <p>
+                Offer a few real forks, then take one yourself. Playing the
+                choice tells you which line actually earns its place.
+              </p>
             </article>
             <article class="beat" role="listitem">
               <span class="beat-index">03</span>
-              <h3>A consequence</h3>
-              <p>The story answers. Tone shifts, doors close, something new becomes possible.</p>
+              <h3>Answer in play</h3>
+              <p>
+                Draft the consequence while the choice is still warm. You’re
+                still the author — you’re just writing at player speed.
+              </p>
             </article>
           </div>
         </div>
       </section>
 
-      <section id="taste" class="section taste">
+      <section id="playwrite" class="section playwrite">
         <div class="section-inner">
-          <h2>A tiny taste</h2>
+          <h2>Draft a beat</h2>
           <p class="section-lede">
-            One moment. Two paths. Enough to feel the form — not a full adventure.
+            A tiny play-write pass. Read as the player, pick a fork, then notice
+            how the next lines feel to write from inside that choice.
           </p>
 
-          <div class="stage" id="stage" aria-live="polite">
-            <!-- filled by script -->
+          <div class="draft-shell">
+            <div class="draft-rail" aria-hidden="true">
+              <span class="draft-mode">Author as player</span>
+              <span class="draft-hint">Playing to draft</span>
+            </div>
+            <div class="stage" id="stage" aria-live="polite">
+              <!-- filled by script -->
+            </div>
           </div>
         </div>
       </section>
 
       <section class="section close">
         <div class="section-inner">
-          <h2>Why this experiment</h2>
+          <h2>Keep it light</h2>
           <p>
-            We’re exploring the surface of interactive fiction: how choice feels on
-            the page, how authorship still leads, and how little machinery you need
-            to make a story listen back. Deeper tooling can wait — the concept comes
-            first.
+            This experiment stays on the surface of the stance: write interactive
+            fiction by moving through it. Engines, graphs, and deep tooling can
+            wait — first make drafting feel like a turn of play.
           </p>
         </div>
       </section>
@@ -95,7 +110,7 @@
       <div class="section-inner footer-inner">
         <span>Interactive Fiction Experiment 1</span>
         <span class="dot" aria-hidden="true"></span>
-        <span>A conceptual sketch</span>
+        <span>Author-as-player sketch</span>
       </div>
     </footer>
 
