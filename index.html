@@ -1,1012 +1,126 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bomb Thrust</title>
-<style>
-  html, body {
-    margin: 0;
-    height: 100%;
-    background: #07090f;
-    overflow: hidden;
-  }
-  canvas {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-  #dev {
-    position: fixed;
-    top: 16px;
-    right: 16px;
-    width: 250px;
-    box-sizing: border-box;
-    padding: 14px 14px 12px;
-    background: rgba(7, 9, 15, 0.82);
-    border: 1px solid rgba(213, 226, 242, 0.25);
-    color: #d5e2f2;
-    font: 13px "Segoe UI", sans-serif;
-    z-index: 2;
-  }
-  #dev header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  #dev strong {
-    color: #eef4ff;
-    font-size: 15px;
-    letter-spacing: 0.06em;
-  }
-  #dev label {
-    display: block;
-    margin-top: 12px;
-  }
-  #dev output {
-    float: right;
-    color: #ffb15a;
-    font-family: Consolas, monospace;
-  }
-  #dev input[type="range"] {
-    width: 100%;
-    margin-top: 4px;
-    accent-color: #ffb15a;
-  }
-  #dev button, #dev-show {
-    background: transparent;
-    color: #d5e2f2;
-    border: 1px solid rgba(213, 226, 242, 0.35);
-    padding: 4px 8px;
-    font: inherit;
-    cursor: pointer;
-  }
-  #dev .row { margin-top: 14px; }
-  #dev p {
-    margin: 10px 0 0;
-    color: rgba(213, 226, 242, 0.7);
-    font-size: 12px;
-    line-height: 1.4;
-  }
-  #dev-show {
-    position: fixed;
-    top: 16px;
-    right: 16px;
-    z-index: 2;
-  }
-  #dev[hidden], #dev-show[hidden] { display: none; }
-</style>
-</head>
-<body>
-<canvas id="c"></canvas>
-<aside id="dev">
-  <header>
-    <strong>TUNE</strong>
-    <button type="button" id="dev-hide">Hide</button>
-  </header>
-  <label>Cruise <output id="out-cruise"></output>
-    <input id="in-cruise" type="range" min="20" max="500" step="5">
-  </label>
-  <label>Ship drag <output id="out-drag"></output>
-    <input id="in-drag" type="range" min="0" max="1.5" step="0.01">
-  </label>
-  <label>Bomb strength <output id="out-bombStrength"></output>
-    <input id="in-bombStrength" type="range" min="50" max="2200" step="10">
-  </label>
-  <label>Bomb timer <output id="out-bombTimer"></output>
-    <input id="in-bombTimer" type="range" min="0.15" max="3" step="0.05">
-  </label>
-  <label>Tether range <output id="out-tetherRange"></output>
-    <input id="in-tetherRange" type="range" min="80" max="1400" step="10">
-  </label>
-  <div class="row">
-    <button type="button" id="dev-reset">Reset</button>
-  </div>
-  <p>Live while you play. Saved in this browser. Press ` to hide.</p>
-</aside>
-<button type="button" id="dev-show" hidden>Tune</button>
-<script>
-(() => {
-  const canvas = document.getElementById("c");
-  const ctx = canvas.getContext("2d");
-
-  const MANUAL_THRUST = 420;
-  const ROT_SPEED = 3.3;
-  const BOMB_RADIUS = 168;
-  const BOMB_COOLDOWN = 0.42;
-  const SHIP_R = 16;
-  const BOMB_DRAG = 0.15;
-  const TUNE_KEY = "bomb-thrust-tune";
-  const TUNE_FIELDS = {
-    cruise: { min: 20, max: 500, step: 5, digits: 0 },
-    bombStrength: { min: 50, max: 2200, step: 10, digits: 0 },
-    bombTimer: { min: 0.15, max: 3, step: 0.05, digits: 2, suffix: "s" },
-    tetherRange: { min: 80, max: 1400, step: 10, digits: 0, suffix: "px" },
-    drag: { min: 0, max: 1.5, step: 0.01, digits: 2 },
-  };
-  const TUNE_DEFAULTS = { cruise: 130, bombStrength: 780, bombTimer: 0.72, tetherRange: 460, drag: 0.3 };
-
-  function clampTune(key, value) {
-    const spec = TUNE_FIELDS[key];
-    const n = Number(value);
-    if (!Number.isFinite(n)) return TUNE_DEFAULTS[key];
-    const snapped = spec.min + Math.round((n - spec.min) / spec.step) * spec.step;
-    const clamped = Math.min(spec.max, Math.max(spec.min, snapped));
-    return Number(clamped.toFixed(spec.digits));
-  }
-
-  const tune = { ...TUNE_DEFAULTS };
-  let tuneOpen = true;
-  try {
-    const saved = JSON.parse(localStorage.getItem(TUNE_KEY) || "null");
-    if (saved && typeof saved === "object") {
-      for (const key of Object.keys(TUNE_DEFAULTS)) {
-        if (saved[key] != null) tune[key] = clampTune(key, saved[key]);
-      }
-      if (typeof saved.open === "boolean") tuneOpen = saved.open;
-    }
-  } catch (err) {
-    /* keep the built-in tune */
-  }
-
-  function saveTune() {
-    try {
-      localStorage.setItem(TUNE_KEY, JSON.stringify({ ...tune, open: tuneOpen }));
-    } catch (err) {
-      /* tuning still works for this session */
-    }
-  }
-
-  const keys = new Set();
-  let w = 0;
-  let h = 0;
-  let shake = 0;
-  let best = 0;
-  try {
-    best = Number(localStorage.getItem("bomb-thrust-best") || 0);
-  } catch (err) {
-    best = 0;
-  }
-
-  const stars = [];
-  for (let i = 0; i < 180; i++) {
-    stars.push({
-      x: Math.random(),
-      y: Math.random(),
-      z: 0.25 + Math.random() * 0.75,
-      r: Math.random() < 0.08 ? 1.6 : 0.8,
-    });
-  }
-
-  function makeShip() {
-    return {
-      x: 0,
-      y: 0,
-      vx: 200,
-      vy: 0,
-      angle: 0,
-      hull: 100,
-      mass: 1,
-      r: SHIP_R,
-      cooldown: 0,
-      flash: 0,
-    };
-  }
-
-  let ship = makeShip();
-  let bombs = [];
-  let rocks = [];
-  let particles = [];
-  let tether = null;
-  let thrustOn = false;
-  let distance = 0;
-  let dead = false;
-  let interest = 0;
-  let interestPrev = null;
-  let time = 0;
-  let camX = 0;
-  let camY = 0;
-
-  function rockShape(radius, seed) {
-    const pts = [];
-    const n = 7 + (seed % 4);
-    let s = seed;
-    for (let i = 0; i < n; i++) {
-      s = (s * 16807 + 13) % 2147483647;
-      const jag = 0.72 + (s % 280) / 1000;
-      const a = (i / n) * Math.PI * 2;
-      pts.push([Math.cos(a) * radius * jag, Math.sin(a) * radius * jag]);
-    }
-    return pts;
-  }
-
-  function spawnRock(minDist, spread = 620) {
-    const bias = Math.random() < 0.72;
-    const ang = bias
-      ? ship.angle + (Math.random() - 0.5) * 1.5
-      : Math.random() * Math.PI * 2;
-    const dist = minDist + Math.random() * spread;
-    const radius = 20 + Math.random() * 28;
-    const seed = (Math.random() * 1e9) | 0;
-    return {
-      x: ship.x + Math.cos(ang) * dist,
-      y: ship.y + Math.sin(ang) * dist,
-      vx: (Math.random() - 0.5) * 36,
-      vy: (Math.random() - 0.5) * 36,
-      r: radius,
-      mass: 2.4 + radius * 0.08,
-      seed,
-      pts: rockShape(radius, seed),
-      spin: (Math.random() - 0.5) * 0.8,
-      angle: Math.random() * Math.PI * 2,
-    };
-  }
-
-  function reset() {
-    ship = makeShip();
-    bombs = [];
-    particles = [];
-    rocks = [];
-    distance = 0;
-    dead = false;
-    interest = 0;
-    interestPrev = null;
-    shake = 0;
-    time = 0;
-    camX = ship.x;
-    camY = ship.y;
-    tether = null;
-    thrustOn = false;
-    for (let i = 0; i < 5; i++) rocks.push(spawnRock(190, 240));
-    for (let i = 0; i < 7; i++) rocks.push(spawnRock(560));
-  }
-
-  function fireHook() {
-    if (dead) return;
-    let nearest = null;
-    let nearestDist = tune.tetherRange;
-    for (const rock of rocks) {
-      const dist = Math.hypot(rock.x - ship.x, rock.y - ship.y);
-      if (dist < nearestDist) {
-        nearest = rock;
-        nearestDist = dist;
-      }
-    }
-    if (!nearest) return;
-    tether = { rock: nearest, rest: nearestDist };
-    blip(520, 0.05, "square");
-  }
-
-  function cutHook() {
-    tether = null;
-  }
-
-  function predictBody(body, ax, ay, drag, dt) {
-    body.px = body.x;
-    body.py = body.y;
-    const damp = Math.exp(-drag * dt);
-    body.vx = body.vx * damp + ax * dt;
-    body.vy = body.vy * damp + ay * dt;
-    body.x += body.vx * dt;
-    body.y += body.vy * dt;
-  }
-
-  function kickBody(body, dvx, dvy, dt) {
-    body.vx += dvx;
-    body.vy += dvy;
-    body.x += dvx * dt;
-    body.y += dvy * dt;
-  }
-
-  function deriveBody(body, dt) {
-    if (dt <= 0 || body.px == null) return;
-    body.vx = (body.x - body.px) / dt;
-    body.vy = (body.y - body.py) / dt;
-  }
-
-  function projectTether() {
-    if (!tether || dead) return;
-    const rock = tether.rock;
-    if (!rocks.includes(rock)) {
-      tether = null;
-      return;
-    }
-    const dx = rock.x - ship.x;
-    const dy = rock.y - ship.y;
-    const dist = Math.hypot(dx, dy) || 0.001;
-    const slack = dist - tether.rest;
-    if (slack <= 0) return;
-    const nx = dx / dist;
-    const ny = dy / dist;
-    const wa = 1 / ship.mass;
-    const wb = 1 / rock.mass;
-    const inv = wa + wb;
-    ship.x += nx * slack * (wa / inv);
-    ship.y += ny * slack * (wa / inv);
-    rock.x -= nx * slack * (wb / inv);
-    rock.y -= ny * slack * (wb / inv);
-  }
-
-  function projectContact(a, b) {
-    const dx = b.x - a.x;
-    const dy = b.y - a.y;
-    const d = Math.hypot(dx, dy) || 0.0001;
-    if (d >= a.r + b.r) return null;
-    const nx = dx / d;
-    const ny = dy / d;
-    const overlap = a.r + b.r - d;
-    const wa = 1 / a.mass;
-    const wb = 1 / b.mass;
-    const inv = wa + wb;
-    a.x -= nx * overlap * (wa / inv);
-    a.y -= ny * overlap * (wa / inv);
-    b.x += nx * overlap * (wb / inv);
-    b.y += ny * overlap * (wb / inv);
-    const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
-    return { a, b, rv };
-  }
-
-  function dropBomb() {
-    if (dead || ship.cooldown > 0) return;
-    const back = ship.angle + Math.PI;
-    bombs.push({
-      x: ship.x + Math.cos(back) * 30,
-      y: ship.y + Math.sin(back) * 30,
-      vx: ship.vx + Math.cos(back) * 110,
-      vy: ship.vy + Math.sin(back) * 110,
-      fuse: tune.bombTimer,
-      r: 5,
-      mass: 0.25,
-    });
-    ship.cooldown = BOMB_COOLDOWN;
-    blip(220, 0.06, "square");
-  }
-
-  let audioCtx = null;
-  function blip(freq, dur, type) {
-    try {
-      audioCtx = audioCtx || new AudioContext();
-      const o = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      o.type = type || "sine";
-      o.frequency.value = freq;
-      g.gain.value = 0.04;
-      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-      o.connect(g);
-      g.connect(audioCtx.destination);
-      o.start();
-      o.stop(audioCtx.currentTime + dur);
-    } catch (err) {
-      /* sound is optional */
-    }
-  }
-
-  function burst(x, y, power, color) {
-    const n = 18 + ((power / 40) | 0);
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const s = power * (0.25 + Math.random() * 0.85);
-      particles.push({
-        x,
-        y,
-        vx: Math.cos(a) * s,
-        vy: Math.sin(a) * s,
-        life: 0.35 + Math.random() * 0.45,
-        age: 0,
-        r: 1.2 + Math.random() * 2.2,
-        color,
-      });
-    }
-  }
-
-  function explode(bomb, dt) {
-    burst(bomb.x, bomb.y, 220, "#ffb15a");
-    shake = Math.max(shake, 9);
-    blip(70, 0.18, "sawtooth");
-
-    const push = (body, scale) => {
-      const dx = body.x - bomb.x;
-      const dy = body.y - bomb.y;
-      const d = Math.hypot(dx, dy) || 0.001;
-      const reach = BOMB_RADIUS + body.r;
-      if (d >= reach) return;
-      const falloff = 1 - d / reach;
-      const nx = dx / d;
-      const ny = dy / d;
-      const kick = tune.bombStrength * falloff * scale;
-      kickBody(body, nx * kick / body.mass, ny * kick / body.mass, dt);
-    };
-
-    if (!dead) push(ship, 1);
-    for (const rock of rocks) push(rock, 0.55);
-    for (const other of bombs) {
-      if (other === bomb || other.fuse <= 0) continue;
-      const d = Math.hypot(other.x - bomb.x, other.y - bomb.y);
-      if (d < BOMB_RADIUS * 0.85) other.fuse = Math.min(other.fuse, 0.05);
-    }
-    bomb.fuse = -1;
-  }
-
-  function killShip() {
-    if (dead) return;
-    dead = true;
-    tether = null;
-    burst(ship.x, ship.y, 320, "#9fd0ff");
-    shake = 16;
-    const score = Math.floor(distance);
-    if (score > best) {
-      best = score;
-      try {
-        localStorage.setItem("bomb-thrust-best", String(best));
-      } catch (err) {
-        /* best score stays in this session */
-      }
-    }
-    blip(48, 0.3, "triangle");
-  }
-
-  function update(dt) {
-    time += dt;
-    const rot = (keys.has("ArrowRight") || keys.has("KeyD") ? 1 : 0)
-      - (keys.has("ArrowLeft") || keys.has("KeyA") ? 1 : 0);
-    const thrusting = thrustOn || keys.has("ArrowUp") || keys.has("KeyW");
-
-    if (!dead) {
-      ship.angle += rot * ROT_SPEED * dt;
-      const thrust = tune.cruise + (thrusting ? MANUAL_THRUST : 0);
-      predictBody(ship, Math.cos(ship.angle) * thrust, Math.sin(ship.angle) * thrust, tune.drag, dt);
-      ship.cooldown = Math.max(0, ship.cooldown - dt);
-      ship.flash = Math.max(0, ship.flash - dt);
-    }
-
-    for (const rock of rocks) {
-      const far = Math.hypot(rock.x - ship.x, rock.y - ship.y);
-      if (far > 1700 && rock !== tether?.rock) {
-        const near = Math.random() < 0.4;
-        Object.assign(rock, near ? spawnRock(200, 230) : spawnRock(860));
-        motionPrev.delete(rock);
-      }
-      rock.angle += rock.spin * dt;
-      predictBody(rock, 0, 0, 0, dt);
-    }
-
-    for (const bomb of bombs) {
-      bomb.fuse -= dt;
-      predictBody(bomb, 0, 0, BOMB_DRAG, dt);
-    }
-    for (const bomb of bombs) {
-      if (bomb.fuse <= 0 && bomb.fuse > -1) explode(bomb, dt);
-    }
-    bombs = bombs.filter((b) => b.fuse > -1);
-
-    const want = Math.min(16, 8 + Math.floor(distance / 1800));
-    while (rocks.length < want) {
-      const rock = spawnRock(780);
-      rocks.push(rock);
-      predictBody(rock, 0, 0, 0, dt);
-    }
-
-    projectTether();
-    const contacts = [];
-    const seenPairs = new Set();
-    const solveContacts = (record) => {
-      const consider = (a, b) => {
-        const hit = projectContact(a, b);
-        if (!hit || !record || hit.rv >= 0) return;
-        const key = a === ship ? "s" + rocks.indexOf(b) : rocks.indexOf(a) + ":" + rocks.indexOf(b);
-        if (seenPairs.has(key)) return;
-        seenPairs.add(key);
-        contacts.push(hit);
-      };
-      if (!dead) {
-        for (const rock of rocks) consider(ship, rock);
-      }
-      for (let i = 0; i < rocks.length; i++) {
-        for (let j = i + 1; j < rocks.length; j++) consider(rocks[i], rocks[j]);
-      }
-    };
-    solveContacts(true);
-    solveContacts(false);
-    solveContacts(false);
-    projectTether();
-
-    if (!dead) deriveBody(ship, dt);
-    for (const rock of rocks) deriveBody(rock, dt);
-    for (const bomb of bombs) deriveBody(bomb, dt);
-
-    for (const hit of contacts) {
-      if (hit.rv >= 0) continue;
-      const approach = -hit.rv;
-      const dx = hit.b.x - hit.a.x;
-      const dy = hit.b.y - hit.a.y;
-      const dist = Math.hypot(dx, dy) || 1;
-      const nx = dx / dist;
-      const ny = dy / dist;
-      const wa = 1 / hit.a.mass;
-      const wb = 1 / hit.b.mass;
-      const j = (0.15 * approach) / (wa + wb);
-      hit.a.vx -= nx * j * wa;
-      hit.a.vy -= ny * j * wa;
-      hit.b.vx += nx * j * wb;
-      hit.b.vy += ny * j * wb;
-      if (!dead && hit.a === ship && approach > 130) {
-        ship.hull -= Math.min(40, (approach - 130) * 0.045);
-        ship.flash = 0.18;
-        shake = Math.max(shake, Math.min(8, approach * 0.01));
-      }
-    }
-    if (!dead && ship.hull <= 0) killShip();
-    if (!dead && ship.px != null) {
-      distance += Math.hypot(ship.x - ship.px, ship.y - ship.py) / 12;
-    }
-
-    for (const p of particles) {
-      p.age += dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.vx *= Math.exp(-1.6 * dt);
-      p.vy *= Math.exp(-1.6 * dt);
-    }
-    particles = particles.filter((p) => p.age < p.life);
-
-    const lead = dead ? 0 : 0.18;
-    const tx = ship.x + ship.vx * lead;
-    const ty = ship.y + ship.vy * lead;
-    const follow = 1 - Math.exp(-7 * dt);
-    camX += (tx - camX) * follow;
-    camY += (ty - camY) * follow;
-    shake *= Math.exp(-4.5 * dt);
-    updateInterest(dt);
-  }
-
-  const motionPrev = new WeakMap();
-
-  function clamp01(v) {
-    return Math.max(0, Math.min(1, v));
-  }
-
-  function inView(x, y, pad) {
-    const sx = x - camX + w / 2;
-    const sy = y - camY + h / 2;
-    return sx >= -pad && sy >= -pad && sx <= w + pad && sy <= h + pad;
-  }
-
-  function sampleMotion(body, dt) {
-    const speed = Math.hypot(body.vx, body.vy);
-    const prev = motionPrev.get(body);
-    motionPrev.set(body, { vx: body.vx, vy: body.vy });
-    const accel = prev && dt > 0
-      ? Math.hypot(body.vx - prev.vx, body.vy - prev.vy) / dt
-      : 0;
-    return { speed, accel };
-  }
-
-  function rise(value, scale) {
-    return 1 - Math.exp(-Math.max(0, value) / scale);
-  }
-
-  function updateInterest(dt) {
-    const screenArea = Math.max(1, w * h);
-    const screenEdge = Math.max(1, 2 * (w + h));
-    const lums = [];
-    let perimeter = 0;
-    let area = 0;
-    const addSprite = (lum, outline, fill) => {
-      lums.push(lum);
-      perimeter += outline;
-      area += Math.max(0, fill);
-    };
-
-    const thrusting = thrustOn || keys.has("ArrowUp") || keys.has("KeyW");
-    if (inView(ship.x, ship.y, SHIP_R)) {
-      addSprite(0.84, 72, Math.PI * SHIP_R * SHIP_R);
-      if (!dead) addSprite(thrusting ? 0.72 : 0.38, 22, 36);
-    }
-
-    const shipM = sampleMotion(ship, dt);
-    let visSpeed = 0;
-    let visAccel = 0;
-    let visN = 0;
-    let semantic = 0;
-    let glow = 0;
-
-    for (const bomb of bombs) {
-      const motion = sampleMotion(bomb, dt);
-      const dist = Math.hypot(bomb.x - ship.x, bomb.y - ship.y);
-      const hot = bomb.fuse < 0.28;
-      semantic += (hot ? 1 : 0.85) * Math.exp(-dist / 260);
-      if (!inView(bomb.x, bomb.y, BOMB_RADIUS)) continue;
-      visSpeed += motion.speed;
-      visAccel += motion.accel;
-      visN += 1;
-      addSprite(hot ? 0.93 : 0.50, Math.PI * 2 * BOMB_RADIUS + 58, 0.12 * Math.PI * BOMB_RADIUS * BOMB_RADIUS);
-    }
-
-    for (const rock of rocks) {
-      const motion = sampleMotion(rock, dt);
-      const dist = Math.hypot(rock.x - ship.x, rock.y - ship.y);
-      if (dist < 1100) semantic += 0.55 * Math.exp(-dist / 360);
-      if (!inView(rock.x, rock.y, rock.r)) continue;
-      visSpeed += motion.speed;
-      visAccel += motion.accel;
-      visN += 1;
-      const hooked = tether && tether.rock === rock;
-      const edge = hooked ? 0.88 : dist <= tune.tetherRange ? 0.76 : 0.40;
-      addSprite(0.08, 0, Math.PI * rock.r * rock.r);
-      addSprite(edge, Math.PI * 2 * rock.r, 0);
-    }
-
-    for (const p of particles) {
-      const life = clamp01(1 - p.age / p.life);
-      glow += life;
-      const dist = Math.hypot(p.x - ship.x, p.y - ship.y);
-      semantic += 0.22 * life * Math.exp(-dist / 200);
-      if (!inView(p.x, p.y, p.r + 4)) continue;
-      const cool = p.color && p.color.charAt(1) === "9";
-      addSprite(cool ? 0.74 : 0.63, Math.PI * 2 * p.r, Math.PI * p.r * p.r * life);
-    }
-
-    if (tether && rocks.includes(tether.rock)) {
-      const dist = Math.hypot(tether.rock.x - ship.x, tether.rock.y - ship.y);
-      const stretch = clamp01((dist - tether.rest) / 220);
-      semantic += 0.75 + stretch * 0.4;
-      addSprite(stretch > 0 ? 0.9 : 0.72, dist, dist * 2.5);
-    }
-
-    let contrast = 0;
-    let lumVar = 0;
-    if (lums.length) {
-      let mean = 0;
-      for (const lum of lums) mean += lum;
-      mean /= lums.length;
-      let dev = 0;
-      for (const lum of lums) dev += (lum - mean) ** 2;
-      contrast = clamp01((mean - 0.03) / 0.72);
-      lumVar = clamp01(Math.sqrt(dev / lums.length) / 0.32);
-    }
-    const silhouette = clamp01(perimeter / (0.42 * screenEdge));
-    const coverage = area / screenArea;
-    const presence = clamp01(coverage / 0.008);
-    const room = clamp01(1 - coverage / 0.05);
-    const composition = presence * room;
-    const colorLocal = clamp01(0.36 * contrast + 0.26 * lumVar + 0.22 * silhouette + 0.16 * composition);
-
-    const shipVel = rise(shipM.speed, 520);
-    const shipAcc = rise(shipM.accel, 1100);
-    const othersVel = visN ? rise(visSpeed / visN, 160) : 0;
-    const othersAcc = visN ? rise(visAccel / visN, 700) : 0;
-    const vfx = clamp01(0.6 * clamp01(glow / 12) + 0.4 * clamp01(shake / 8));
-    const signature = shipVel * 0.34 + shipAcc * 0.16 + othersVel * 0.14 + othersAcc * 0.08 + vfx * 0.18
-      + (bombs.length ? 0.06 : 0) + (tether ? 0.04 : 0);
-    const flux = interestPrev == null ? 0 : clamp01(Math.abs(signature - interestPrev) / 0.2);
-    interestPrev = signature;
-    const kinetic = clamp01(
-      0.28 * shipVel + 0.14 * shipAcc + 0.14 * othersVel + 0.1 * othersAcc + 0.2 * vfx + 0.14 * flux
-    );
-
-    const meaning = 1 - Math.exp(-semantic / 1.45);
-    let combined = clamp01(0.28 * colorLocal + 0.4 * kinetic + 0.32 * meaning);
-    combined = clamp01(combined * (0.62 + 0.38 * room));
-
-    const follow = 1 - Math.exp(-5 * dt);
-    interest += (combined - interest) * follow;
-    window.visualInterest = Math.round(interest * 100);
-  }
-
-  function worldToScreen(x, y) {
-    const jx = shake ? (Math.random() - 0.5) * shake : 0;
-    const jy = shake ? (Math.random() - 0.5) * shake : 0;
-    return [x - camX + w / 2 + jx, y - camY + h / 2 + jy];
-  }
-
-  function drawStars() {
-    for (const s of stars) {
-      const px = ((s.x * w - camX * s.z * 0.35) % w + w) % w;
-      const py = ((s.y * h - camY * s.z * 0.35) % h + h) % h;
-      ctx.globalAlpha = 0.25 + s.z * 0.7;
-      ctx.fillStyle = "#d5e2f2";
-      ctx.fillRect(px, py, s.r, s.r);
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  function drawShip() {
-    const [sx, sy] = worldToScreen(ship.x, ship.y);
-    ctx.save();
-    ctx.translate(sx, sy);
-    ctx.rotate(ship.angle);
-
-    const thrusting = !dead && (thrustOn || keys.has("ArrowUp") || keys.has("KeyW"));
-    const flame = dead ? 0 : (thrusting ? 16 : 6) + Math.random() * (thrusting ? 7 : 2);
-    ctx.fillStyle = thrusting ? "#ffb020" : "#c47a3a";
-    ctx.globalAlpha = thrusting ? 0.95 : 0.55;
-    ctx.beginPath();
-    ctx.moveTo(-10, 0);
-    ctx.lineTo(-10 - flame, 4);
-    ctx.lineTo(-10 - flame * 0.55, 0);
-    ctx.lineTo(-10 - flame, -4);
-    ctx.closePath();
-    ctx.fill();
-    ctx.globalAlpha = 1;
-
-    ctx.fillStyle = ship.flash > 0 ? "#ffd0d0" : "#d7e7ff";
-    ctx.strokeStyle = "#071018";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(18, 0);
-    ctx.lineTo(-12, 9);
-    ctx.lineTo(-6, 0);
-    ctx.lineTo(-12, -9);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = "#1a3a52";
-    ctx.beginPath();
-    ctx.ellipse(4, 0, 5, 3.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    if (dead) {
-      ctx.strokeStyle = "rgba(255,120,80,0.8)";
-      ctx.beginPath();
-      ctx.arc(sx, sy, 22 + (time % 0.4) * 20, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-  }
-
-  function drawBomb(bomb) {
-    const [sx, sy] = worldToScreen(bomb.x, bomb.y);
-    const k = Math.max(0, Math.min(1, bomb.fuse / tune.bombTimer));
-    ctx.strokeStyle = "rgba(255,150,70,0.18)";
-    ctx.beginPath();
-    ctx.arc(sx, sy, BOMB_RADIUS, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.fillStyle = k < 0.28 ? "#fff2c4" : "#ff6a2a";
-    ctx.beginPath();
-    ctx.arc(sx, sy, 5.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.strokeStyle = "#ffd7a1";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(sx, sy, 9, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2);
-    ctx.stroke();
-  }
-
-  function drawRock(rock) {
-    const [sx, sy] = worldToScreen(rock.x, rock.y);
-    ctx.save();
-    ctx.translate(sx, sy);
-    ctx.rotate(rock.angle);
-    ctx.beginPath();
-    rock.pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
-    ctx.closePath();
-    const dist = Math.hypot(rock.x - ship.x, rock.y - ship.y);
-    const hooked = tether && tether.rock === rock;
-    ctx.fillStyle = "#3c4452";
-    ctx.strokeStyle = hooked ? "#7dfff2" : dist <= tune.tetherRange ? "#d5e6f5" : "#8b97a8";
-    ctx.lineWidth = 2;
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawTether() {
-    if (!tether) return;
-    const rock = tether.rock;
-    const [sx, sy] = worldToScreen(ship.x, ship.y);
-    const [ax, ay] = worldToScreen(rock.x, rock.y);
-    const dist = Math.hypot(rock.x - ship.x, rock.y - ship.y);
-    const stretched = dist > tether.rest + 6;
-    ctx.strokeStyle = stretched ? "#9dfff4" : "rgba(157,255,244,0.45)";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(ax, ay);
-    ctx.stroke();
-    ctx.fillStyle = "#eafffb";
-    ctx.beginPath();
-    ctx.arc(ax, ay, 3.5, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  function drawHookRange() {
-    if (dead) return;
-    const [sx, sy] = worldToScreen(ship.x, ship.y);
-    ctx.strokeStyle = "rgba(125,255,242,0.16)";
-    ctx.setLineDash([3, 9]);
-    ctx.beginPath();
-    ctx.arc(sx, sy, tune.tetherRange, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-  }
-
-  function drawParticles() {
-    for (const p of particles) {
-      const [sx, sy] = worldToScreen(p.x, p.y);
-      ctx.globalAlpha = 1 - p.age / p.life;
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(sx, sy, p.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  function bar(x, y, bw, bh, t, fill, track) {
-    ctx.fillStyle = track;
-    ctx.fillRect(x, y, bw, bh);
-    ctx.fillStyle = fill;
-    ctx.fillRect(x, y, bw * Math.max(0, Math.min(1, t)), bh);
-  }
-
-  function drawHud() {
-    const speed = Math.hypot(ship.vx, ship.vy);
-    const score = Math.floor(distance);
-    ctx.fillStyle = "rgba(7,9,15,0.55)";
-    ctx.fillRect(16, 16, 250, dead ? 220 : 200);
-    ctx.strokeStyle = "rgba(213,226,242,0.25)";
-    ctx.strokeRect(16.5, 16.5, 249, dead ? 219 : 199);
-
-    ctx.font = "600 18px Segoe UI, sans-serif";
-    ctx.fillStyle = "#eef4ff";
-    ctx.fillText("BOMB THRUST", 30, 42);
-
-    ctx.font = "13px Consolas, monospace";
-    ctx.fillStyle = "#c5d2e4";
-    ctx.fillText(`SPEED  ${speed.toFixed(0)}`, 30, 68);
-    ctx.fillText(`RANGE  ${score}`, 30, 88);
-    ctx.fillText(`BEST   ${best}`, 140, 88);
-    ctx.fillText("HULL", 30, 112);
-    const hullCol = ship.hull < 35 ? "#ff6b6b" : "#7dcea0";
-    bar(72, 102, 160, 8, ship.hull / 100, hullCol, "#1c2433");
-
-    const ready = ship.cooldown <= 0;
-    ctx.fillStyle = ready ? "#ffb15a" : "#8ea0b8";
-    ctx.fillText(`BOMBS ${bombs.length}   ${ready ? "READY" : "ARMING"}`, 30, 136);
-    bar(30, 144, 210, 6, ready ? 1 : 1 - ship.cooldown / BOMB_COOLDOWN, "#ffb15a", "#1c2433");
-
-    ctx.fillStyle = tether ? "#9dfff4" : "#8ea0b8";
-    ctx.fillText(tether ? "HOOK  LINKED" : "HOOK  FREE", 30, 166);
-    const look = Math.round(interest * 100);
-    ctx.fillStyle = look >= 70 ? "#ffb15a" : "#c5d2e4";
-    ctx.fillText(`LOOK   ${look}`, 30, 188);
-
-    ctx.font = "12px Segoe UI, sans-serif";
-    ctx.fillStyle = "rgba(213,226,242,0.8)";
-    ctx.fillText("A/D rotate   W or Space thrust   Shift bomb   hold mouse hook   ` tune", 18, h - 22);
-
-    if (time < 7 && !dead) {
-      ctx.font = "15px Segoe UI, sans-serif";
-      ctx.fillStyle = "rgba(238,244,255,0.92)";
-      ctx.textAlign = "center";
-      ctx.fillText("Hold the left mouse button to hook. Space toggles extra thrust.", w / 2, h - 48);
-      ctx.textAlign = "left";
-    }
-
-    if (dead) {
-      ctx.textAlign = "center";
-      ctx.font = "600 28px Segoe UI, sans-serif";
-      ctx.fillStyle = "#ffe1c4";
-      ctx.fillText("Hull breached", w / 2, h / 2 - 8);
-      ctx.font = "15px Segoe UI, sans-serif";
-      ctx.fillStyle = "#d5e2f2";
-      ctx.fillText("Press R to launch again", w / 2, h / 2 + 22);
-      ctx.textAlign = "left";
-    }
-  }
-
-  function frame(now) {
-    if (!frame.prev) frame.prev = now;
-    let dt = (now - frame.prev) / 1000;
-    frame.prev = now;
-    if (dt > 0.05) dt = 0.05;
-
-    update(dt);
-
-    ctx.fillStyle = "#07090f";
-    ctx.fillRect(0, 0, w, h);
-    drawStars();
-    drawHookRange();
-    for (const rock of rocks) drawRock(rock);
-    for (const bomb of bombs) drawBomb(bomb);
-    drawParticles();
-    drawTether();
-    drawShip();
-    drawHud();
-
-    requestAnimationFrame(frame);
-  }
-
-  function resize() {
-    w = canvas.width = window.innerWidth;
-    h = canvas.height = window.innerHeight;
-  }
-
-  window.addEventListener("resize", resize);
-  const devPanel = document.getElementById("dev");
-  const devShow = document.getElementById("dev-show");
-
-  function formatTune(key) {
-    const spec = TUNE_FIELDS[key];
-    return tune[key].toFixed(spec.digits) + (spec.suffix || "");
-  }
-
-  function syncTunePanel() {
-    for (const key of Object.keys(TUNE_FIELDS)) {
-      document.getElementById("in-" + key).value = String(tune[key]);
-      document.getElementById("out-" + key).textContent = formatTune(key);
-    }
-    devPanel.hidden = !tuneOpen;
-    devShow.hidden = tuneOpen;
-  }
-
-  function setTuneOpen(open) {
-    tuneOpen = open;
-    saveTune();
-    syncTunePanel();
-  }
-
-  for (const key of Object.keys(TUNE_FIELDS)) {
-    document.getElementById("in-" + key).addEventListener("input", (e) => {
-      tune[key] = clampTune(key, e.target.value);
-      saveTune();
-      syncTunePanel();
-    });
-  }
-  document.getElementById("dev-hide").addEventListener("click", () => setTuneOpen(false));
-  devShow.addEventListener("click", () => setTuneOpen(true));
-  document.getElementById("dev-reset").addEventListener("click", () => {
-    Object.assign(tune, TUNE_DEFAULTS);
-    saveTune();
-    syncTunePanel();
-  });
-  syncTunePanel();
-
-  function inTuneUi(e) {
-    const el = e.target;
-    return el && (el.tagName === "INPUT" || el.tagName === "BUTTON");
-  }
-
-  window.addEventListener("keydown", (e) => {
-    if (e.code === "Backquote" && !e.repeat && !inTuneUi(e)) {
-      e.preventDefault();
-      setTuneOpen(!tuneOpen);
-      return;
-    }
-    if (inTuneUi(e)) return;
-    if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) {
-      e.preventDefault();
-    }
-    keys.add(e.code);
-    if ((e.code === "ShiftLeft" || e.code === "ShiftRight") && !e.repeat) dropBomb();
-    if (e.code === "Space" && !e.repeat) thrustOn = !thrustOn;
-    if (e.code === "KeyR" && dead) reset();
-  });
-  window.addEventListener("keyup", (e) => {
-    keys.delete(e.code);
-  });
-  canvas.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    fireHook();
-  });
-  window.addEventListener("pointerup", (e) => {
-    if (e.button !== 0) return;
-    cutHook();
-  });
-  window.addEventListener("pointercancel", cutHook);
-  window.addEventListener("blur", () => {
-    keys.clear();
-    cutHook();
-  });
-
-  resize();
-  reset();
-  requestAnimationFrame(frame);
-})();
-</script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Interactive Fiction Experiment 1</title>
+    <meta
+      name="description"
+      content="Write interactive fiction the way you play it — draft from inside the scene, choose a fork, then answer as the story."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Syne:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="atmosphere" aria-hidden="true">
+      <div class="fog fog-a"></div>
+      <div class="fog fog-b"></div>
+      <div class="grain"></div>
+    </div>
+
+    <nav class="top-nav" aria-label="Experiment pages">
+      <span class="top-nav-current" aria-current="page">Writing loop</span>
+      <a href="./sheet.html">IF Sheet</a>
+    </nav>
+
+    <header class="hero">
+      <p class="brand">Interactive Fiction Experiment 1</p>
+      <h1>Write like you’re already playing.</h1>
+      <p class="lede">
+        For authors drafting an interactive fiction app: stay inside the scene,
+        take a choice as the player would, then write what the story owes them.
+      </p>
+      <div class="cta-row">
+        <a class="btn primary" href="#playwrite">Draft a beat</a>
+        <a class="btn ghost" href="./sheet.html">Open IF Sheet</a>
+      </div>
+    </header>
+
+    <main>
+      <section id="loop" class="section loop">
+        <div class="section-inner">
+          <h2>The writing loop</h2>
+          <p class="section-lede">
+            Same stance as play — inhabit, choose, answer — only now you’re
+            drafting the next moment instead of consuming it.
+          </p>
+
+          <div class="beats" role="list">
+            <article class="beat" role="listitem">
+              <span class="beat-index">01</span>
+              <h3>Stand in the scene</h3>
+              <p>
+                Write from where the player is standing. Mood, pressure, and
+                what’s unfinished come before outlining the whole map.
+              </p>
+            </article>
+            <article class="beat" role="listitem">
+              <span class="beat-index">02</span>
+              <h3>Choose as they would</h3>
+              <p>
+                Offer a few real forks, then take one yourself. Playing the
+                choice tells you which line actually earns its place.
+              </p>
+            </article>
+            <article class="beat" role="listitem">
+              <span class="beat-index">03</span>
+              <h3>Answer in play</h3>
+              <p>
+                Draft the consequence while the choice is still warm. You’re
+                still the author — you’re just writing at player speed.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="playwrite" class="section playwrite">
+        <div class="section-inner">
+          <h2>Draft a beat</h2>
+          <p class="section-lede">
+            A tiny play-write pass. Read as the player, pick a fork, then notice
+            how the next lines feel to write from inside that choice.
+          </p>
+
+          <div class="draft-shell">
+            <div class="draft-rail" aria-hidden="true">
+              <span class="draft-mode">Author as player</span>
+              <span class="draft-hint">Playing to draft</span>
+            </div>
+            <div class="stage" id="stage" aria-live="polite">
+              <!-- filled by script -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section close">
+        <div class="section-inner">
+          <h2>Keep it light</h2>
+          <p>
+            This experiment stays on the surface of the stance: write interactive
+            fiction by moving through it. Engines, graphs, and deep tooling can
+            wait — first make drafting feel like a turn of play.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="section-inner footer-inner">
+        <span>Interactive Fiction Experiment 1</span>
+        <span class="dot" aria-hidden="true"></span>
+        <span>Author-as-player sketch</span>
+        <span class="dot" aria-hidden="true"></span>
+        <a href="./sheet.html">IF Sheet</a>
+      </div>
+    </footer>
+
+    <script src="./app.js"></script>
+  </body>
 </html>
