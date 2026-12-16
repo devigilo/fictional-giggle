@@ -204,7 +204,7 @@
 .grid th.corner {
   left: 0;
   z-index: 3;
-  width: 8.5rem;
+  width: 9.75rem;
   color: var(--gold-dim);
 }
 
@@ -253,7 +253,7 @@
   position: sticky;
   left: 0;
   z-index: 1;
-  width: 8.5rem;
+  width: 9.75rem;
   padding: 0;
   background: rgba(13, 28, 34, 0.96);
   font-family: var(--brand);
@@ -263,14 +263,57 @@
   vertical-align: top;
 }
 
-.grid td.row-label input {
+.row-label-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.55rem 0.7rem 0.65rem;
+}
+
+.grid td.row-label input.row-name {
   width: 100%;
-  padding: 0.7rem 0.75rem;
+  padding: 0;
   border: 0;
   background: transparent;
   color: inherit;
   font: inherit;
   outline: none;
+}
+
+.row-kind {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  color: var(--gold-dim);
+  opacity: 0.9;
+}
+
+.grid td.row-label.kind-freeform .row-kind {
+  color: #9bb8b0;
+}
+
+.grid td.row-label.kind-constrained .row-kind {
+  color: var(--gold);
+}
+
+.grid td.row-label input.row-options {
+  width: 100%;
+  margin-top: 0.15rem;
+  padding: 0.2rem 0;
+  border: 0;
+  border-top: 1px solid rgba(155, 184, 176, 0.18);
+  background: transparent;
+  color: var(--mist);
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  font-weight: 400;
+  outline: none;
+}
+
+.grid td.row-label input.row-options::placeholder {
+  color: rgba(155, 184, 176, 0.45);
 }
 
 .grid td.cell {
@@ -290,7 +333,8 @@
 }
 
 .grid td.cell input,
-.grid td.cell textarea {
+.grid td.cell textarea,
+.grid td.cell select {
   display: block;
   width: 100%;
   border: 0;
@@ -302,9 +346,47 @@
   resize: vertical;
 }
 
-.grid td.state-cell input {
+.grid td.state-cell input,
+.grid td.state-cell select {
   min-width: 0;
   padding: 0.7rem 0.75rem;
+}
+
+.grid td.cell select.cell-select {
+  cursor: pointer;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--mist) 50%),
+    linear-gradient(135deg, var(--mist) 50%, transparent 50%);
+  background-position: calc(100% - 14px) calc(50% - 2px),
+    calc(100% - 9px) calc(50% - 2px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 1.5rem;
+}
+
+.grid td.cell select.cell-select:focus {
+  background-color: rgba(20, 48, 58, 0.35);
+}
+
+.grid td.constrained-cell {
+  background: rgba(13, 28, 34, 0.42);
+}
+
+.grid td.freeform-cell {
+  background: rgba(7, 16, 20, 0.22);
+}
+
+.grid td.freeform-cell textarea {
+  min-height: 2.8rem;
+  font-family: var(--story);
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--mist);
+  padding: 0.65rem 0.75rem;
+}
+
+.grid td.freeform-cell.scene-cell textarea {
+  font-family: var(--story);
 }
 
 .grid tr.scene-row td.scene-cell {
@@ -369,8 +451,8 @@
 
   .grid th.corner,
   .grid td.row-label {
-    width: 6.5rem;
-    min-width: 6.5rem;
+    width: 7.5rem;
+    min-width: 7.5rem;
   }
 
   .grid th.phase-head.state-col {

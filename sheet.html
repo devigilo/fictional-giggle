@@ -6,7 +6,7 @@
     <title>IF Sheet · Interactive Fiction Experiment 1</title>
     <meta
       name="description"
-      content="A light interactive-fiction spreadsheet — before, scene, and after in three columns, with formulas across the path."
+      content="A light interactive-fiction spreadsheet — before, scene, and after, with value, constrained, and freeform variable rows."
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -31,8 +31,9 @@
           <h1>IF Sheet</h1>
           <p class="sheet-lede">
             Three columns: world state <em>before</em>, the <em>scene</em> you’re
-            in, then state <em>after</em>. Rows are variables. Write values — or
-            formulas like <code>=A3+1</code> — from inside the path.
+            in, then state <em>after</em>. Rows are variables — values with
+            formulas, constrained picks, or freeform notes. Write from inside
+            the path.
           </p>
         </div>
         <nav class="sheet-nav" aria-label="Experiment pages">
@@ -63,7 +64,13 @@
           after can read before (<code>A</code>) and earlier rows.
         </p>
         <div class="sheet-actions">
-          <button type="button" class="btn ghost small" id="add-var">Add variable</button>
+          <button type="button" class="btn ghost small" id="add-var">Add value</button>
+          <button type="button" class="btn ghost small" id="add-constrained">
+            Add constrained
+          </button>
+          <button type="button" class="btn ghost small" id="add-freeform">
+            Add freeform
+          </button>
         </div>
       </div>
 
@@ -76,11 +83,11 @@
 
       <p class="sheet-legend">
         <strong>A</strong> before · <strong>B</strong> scene · <strong>C</strong> after.
-        Variable cells take plain values or formulas starting with
-        <code>=</code> (<code>A3</code>, <code>C3</code>,
-        <code>=IF(C3&gt;=2,"yes","no")</code>).
-        Operators: <code>+</code> <code>-</code> <code>*</code> <code>/</code>
-        and parentheses.
+        <strong>Value</strong> rows take plain values or formulas
+        (<code>=A3+1</code>, <code>=IF(C3&gt;=2,"yes","no")</code>).
+        <strong>Constrained</strong> rows use author-defined dropdowns that feed
+        those formulas.
+        <strong>Freeform</strong> rows are author notes only — never computed.
       </p>
     </main>
 

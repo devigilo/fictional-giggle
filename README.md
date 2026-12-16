@@ -20,4 +20,6 @@ python3 -m http.server 8080 --bind 127.0.0.1
 
 - Fixed columns: **A Before** (world state), **B Scene** (prose), **C After** (world state)
 - Edit the scene name under column B; write scene text in `B1` (row `scene`)
-- Variable rows use Before/After cells — values or formulas such as `=A3+1` or `=IF(C3>=2,"yes","no")`
+- **Value** rows: Before/After cells with values or formulas (`=A3+1`, `=IF(...)`)
+- **Constrained** rows: author-defined options; every cell is a dropdown; picks feed formulas
+- **Freeform** rows: any text as author notes — never computed
