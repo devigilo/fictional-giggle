@@ -20,8 +20,10 @@ python3 -m http.server 8080 --bind 127.0.0.1
 
 ## IF Sheet (quick)
 
-- Fixed columns: **A Before** (world state), **B Scene** (prose), **C After** (world state)
+- Fixed columns: **A Before** (world state), **B Scene** (prose + seam), **C After** (world state)
 - Edit the scene name under column B; write scene text in `B1` (row `scene`)
+- On variable rows, **B** is the before/after seam — answer **what changed?**
+- Before/after cells highlight when their evaluated values differ
 - **Value** rows: Before/After cells with values or formulas (`=A3+1`, `=IF(...)`)
-- **Constrained** rows: author-defined options; every cell is a dropdown; picks feed formulas
+- **Constrained** rows: author-defined options; Before/After are dropdowns (seam stays text); picks feed formulas
 - **Freeform** rows: any text as author notes — never computed
