@@ -6,6 +6,7 @@ Light pages for interactive-fiction authors who want drafting to feel like play.
 
 - `index.html` — author-as-player writing loop + tiny draft beat
 - `sheet.html` — IF Sheet: before / scene / after columns, variables as rows, Excel-style formulas
+- `choice-first.html` — choice-first cards: two descriptive forks shown, eliciting scenario withheld for the author to invent
 
 ## Open locally
 
@@ -15,6 +16,7 @@ python3 -m http.server 8080 --bind 127.0.0.1
 
 - Writing loop: `http://127.0.0.1:8080/`
 - IF Sheet: `http://127.0.0.1:8080/sheet.html`
+- Choice-first: `http://127.0.0.1:8080/choice-first.html`
 
 ## IF Sheet (quick)
 

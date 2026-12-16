@@ -1,0 +1,248 @@
+/* Choice-first reuses sheet header/nav tokens from sheet.css patterns via
+   duplicated light rules so this page stays a standalone sketch. */
+
+.choice-page .sheet-top {
+  padding: clamp(1.25rem, 3vw, 2rem) clamp(1.25rem, 4vw, 3rem) 0.5rem;
+}
+
+.choice-page .sheet-top-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25rem 2rem;
+  max-width: 72rem;
+}
+
+.choice-page .sheet-brand {
+  display: inline-block;
+  margin: 0 0 0.55rem;
+  font-family: var(--brand);
+  font-weight: 800;
+  font-size: clamp(1.05rem, 0.9rem + 0.8vw, 1.35rem);
+  letter-spacing: -0.03em;
+  color: var(--gold);
+  text-decoration: none;
+  line-height: 1.15;
+}
+
+.choice-page .sheet-brand:hover {
+  color: #e6d6a4;
+}
+
+.choice-page .sheet-brand-block h1 {
+  margin: 0 0 0.65rem;
+  font-family: var(--brand);
+  font-weight: 700;
+  font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.6rem);
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.choice-page .sheet-lede {
+  margin: 0;
+  max-width: 38rem;
+  color: var(--mist);
+  font-size: 1.02rem;
+}
+
+.choice-page .sheet-lede em {
+  font-style: italic;
+  color: var(--foam);
+}
+
+.choice-page .sheet-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
+  font-family: var(--brand);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.choice-page .sheet-nav a {
+  color: var(--mist);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+
+.choice-page .sheet-nav a:hover {
+  color: var(--foam);
+  border-bottom-color: var(--line);
+}
+
+.choice-page .sheet-nav-current {
+  color: var(--gold);
+}
+
+.choice-main {
+  padding: 1.25rem clamp(1.25rem, 4vw, 3rem) 2.5rem;
+  max-width: 72rem;
+}
+
+.choice-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 1.35rem;
+}
+
+.choice-page .sheet-hint {
+  margin: 0;
+  max-width: 40rem;
+  color: var(--mist);
+  font-size: 0.95rem;
+}
+
+.choice-page .sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.choice-page .btn.small {
+  min-height: 2.25rem;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.82rem;
+}
+
+.card-grid {
+  display: grid;
+  gap: 1.15rem;
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 820px) {
+  .card-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.candidate {
+  display: flex;
+  flex-direction: column;
+  gap: 0.95rem;
+  padding: 1.1rem 1.15rem 1.2rem;
+  border: 1px solid var(--line);
+  background:
+    linear-gradient(180deg, rgba(20, 48, 58, 0.5), rgba(7, 16, 20, 0.32));
+  box-shadow: inset 0 1px 0 rgba(215, 235, 227, 0.05);
+  animation: rise 0.65s var(--ease) both;
+}
+
+.candidate-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.candidate-index {
+  font-family: var(--brand);
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--gold-dim);
+}
+
+.candidate-tag {
+  font-family: var(--brand);
+  font-size: 0.78rem;
+  color: var(--mist);
+}
+
+.choices-block {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.choice-field {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.choice-field label {
+  font-family: var(--brand);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-dim);
+}
+
+.choice-field input {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid rgba(215, 235, 227, 0.22);
+  background: rgba(13, 28, 34, 0.75);
+  color: var(--foam);
+  font-family: var(--brand);
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: -0.01em;
+  outline: none;
+}
+
+.choice-field input:focus {
+  border-color: rgba(212, 192, 138, 0.65);
+}
+
+.scenario-field {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.scenario-field label {
+  font-family: var(--brand);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+
+.scenario-field textarea {
+  width: 100%;
+  min-height: 6.5rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid rgba(215, 235, 227, 0.22);
+  background: rgba(7, 16, 20, 0.55);
+  color: var(--foam);
+  font-family: var(--story);
+  font-size: 0.98rem;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+}
+
+.scenario-field textarea:focus {
+  border-color: rgba(212, 192, 138, 0.65);
+}
+
+.scenario-field textarea::placeholder {
+  color: rgba(155, 184, 176, 0.55);
+  font-style: italic;
+}
+
+.scenario-note {
+  margin: 0;
+  color: var(--mist);
+  font-size: 0.82rem;
+}
+
+.choice-page .sheet-footer a {
+  color: var(--mist);
+  text-decoration: none;
+  border-bottom: 1px solid var(--line);
+}
+
+.choice-page .sheet-footer a:hover {
+  color: var(--foam);
+}
