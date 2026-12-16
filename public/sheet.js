@@ -1,17 +1,22 @@
 (() => {
   const COL_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const COLS = ["Before", "Scene", "After"];
+  const BEFORE = 0;
+  const SCENE = 1;
+  const AFTER = 2;
 
   const state = {
-    scenes: ["Harbor road", "Pier", "Inland path"],
-    variables: ["note", "trust", "lantern", "path_open"],
+    sceneName: "Harbor road",
+    // Row 0 = scene prose in column B; rows below = world variables in A/C
+    variables: ["scene", "note", "trust", "lantern", "path_open"],
     cells: [
-      ["taken", "kept", "left behind"],
-      ["1", "=A2+1", "=A2"],
-      ["lit", "lit", "distant"],
-      ["yes", '=IF(B2>=2,"yes","no")', "yes"],
+      ["", "Fog presses the boards. A note waits under the lantern.", ""],
+      ["taken", "", "kept"],
+      ["1", "", "=A3+1"],
+      ["lit", "", "lit"],
+      ["yes", "", '=IF(C3>=2,"yes","no")'],
     ],
-    activeCol: 0,
-    selected: { row: 0, col: 0 },
+    selected: { row: 0, col: SCENE },
   };
 
   const grid = document.getElementById("grid");
@@ -247,13 +252,13 @@
   }
 
   function setRaw(row, col, value) {
-    if (!state.cells[row]) state.cells[row] = [];
-    while (state.cells[row].length < state.scenes.length) state.cells[row].push("");
+    if (!state.cells[row]) state.cells[row] = ["", "", ""];
+    while (state.cells[row].length < COLS.length) state.cells[row].push("");
     state.cells[row][col] = value;
   }
 
   function getCellValue(row, col, stack = []) {
-    if (row >= state.variables.length || col >= state.scenes.length) {
+    if (row >= state.variables.length || col >= COLS.length) {
       throw new Error("Out of range");
     }
     const key = `${row}:${col}`;
@@ -282,7 +287,7 @@
     const display = [];
     for (let r = 0; r < state.variables.length; r += 1) {
       display[r] = [];
-      for (let c = 0; c < state.scenes.length; c += 1) {
+      for (let c = 0; c < COLS.length; c += 1) {
         const raw = getRaw(r, c);
         try {
           display[r][c] = {
@@ -306,10 +311,11 @@
 
   function ensureGridShape() {
     while (state.cells.length < state.variables.length) {
-      state.cells.push(Array(state.scenes.length).fill(""));
+      state.cells.push(["", "", ""]);
     }
     state.cells.forEach((row) => {
-      while (row.length < state.scenes.length) row.push("");
+      while (row.length < COLS.length) row.push("");
+      if (row.length > COLS.length) row.length = COLS.length;
     });
   }
 
@@ -322,20 +328,21 @@
   }
 
   function syncStanding() {
-    activeSceneLabel.textContent = state.scenes[state.activeCol] || "this scene";
+    activeSceneLabel.textContent = state.sceneName || "this scene";
   }
 
   function focusSelected() {
     const { row, col } = state.selected;
-    const input = tbody.children[row]?.children[col + 1]?.querySelector("input");
+    const cell = tbody.children[row]?.children[col + 1];
+    const input = cell?.querySelector("input, textarea");
     input?.focus();
-    input?.select();
+    if (input && input.tagName === "INPUT") input.select();
   }
 
   function highlightSelection(row, col) {
     tbody.querySelectorAll("td.cell").forEach((td) => td.classList.remove("is-selected"));
     tbody.children[row]?.children[col + 1]?.classList.add("is-selected");
-    thead.querySelectorAll("th.scene-head").forEach((th, index) => {
+    thead.querySelectorAll("th.phase-head").forEach((th, index) => {
       th.classList.toggle("active-col", index === col);
     });
     tbody.querySelectorAll("tr").forEach((trEl) => {
@@ -343,6 +350,10 @@
         tdEl.classList.toggle("active-col", index === col);
       });
     });
+  }
+
+  function isSceneTextCell(row, col) {
+    return col === SCENE && row === 0;
   }
 
   function render() {
@@ -354,37 +365,45 @@
     const headRow = document.createElement("tr");
     const corner = document.createElement("th");
     corner.className = "corner";
-    corner.textContent = "Variable \\ Scene";
+    corner.textContent = "Variable";
     headRow.appendChild(corner);
 
-    state.scenes.forEach((scene, col) => {
+    COLS.forEach((phase, col) => {
       const th = document.createElement("th");
-      th.className = "scene-head" + (col === state.activeCol ? " active-col" : "");
+      th.className =
+        "phase-head" +
+        (col === selCol ? " active-col" : "") +
+        (col === SCENE ? " scene-col" : " state-col");
 
       const letter = document.createElement("div");
-      letter.style.opacity = "0.55";
-      letter.style.fontSize = "0.72rem";
-      letter.style.marginBottom = "0.2rem";
+      letter.className = "col-letter";
       letter.textContent = colLetter(col);
 
-      const input = document.createElement("input");
-      input.value = scene;
-      input.setAttribute("aria-label", `Scene ${colLetter(col)} name`);
-      input.addEventListener("change", () => {
-        state.scenes[col] = input.value.trim() || `Scene ${colLetter(col)}`;
-        if (col === state.activeCol) syncStanding();
-      });
-      input.addEventListener("focus", () => {
-        state.activeCol = col;
-        state.selected = {
-          row: Math.min(selRow, state.variables.length - 1),
-          col,
-        };
-        render();
-      });
+      const label = document.createElement("div");
+      label.className = "col-phase";
+      label.textContent = phase;
 
       th.appendChild(letter);
-      th.appendChild(input);
+      th.appendChild(label);
+
+      if (col === SCENE) {
+        const nameInput = document.createElement("input");
+        nameInput.className = "scene-name-input";
+        nameInput.value = state.sceneName;
+        nameInput.setAttribute("aria-label", "Scene name");
+        nameInput.placeholder = "Scene name";
+        nameInput.addEventListener("change", () => {
+          state.sceneName = nameInput.value.trim() || "Untitled scene";
+          syncStanding();
+        });
+        nameInput.addEventListener("focus", () => {
+          state.selected = { row: 0, col: SCENE };
+          highlightSelection(0, SCENE);
+          syncStanding();
+        });
+        th.appendChild(nameInput);
+      }
+
       headRow.appendChild(th);
     });
     thead.appendChild(headRow);
@@ -392,6 +411,7 @@
     tbody.innerHTML = "";
     state.variables.forEach((variable, row) => {
       const tr = document.createElement("tr");
+      if (row === 0) tr.classList.add("scene-row");
 
       const label = document.createElement("td");
       label.className = "row-label";
@@ -404,19 +424,34 @@
       label.appendChild(labelInput);
       tr.appendChild(label);
 
-      state.scenes.forEach((_, col) => {
+      COLS.forEach((_, col) => {
         const cell = display[row][col];
         const td = document.createElement("td");
-        td.className = "cell";
-        if (col === state.activeCol) td.classList.add("active-col");
+        td.className =
+          "cell" +
+          (col === SCENE ? " scene-cell" : " state-cell") +
+          (col === BEFORE ? " before-cell" : "") +
+          (col === AFTER ? " after-cell" : "");
+        if (col === selCol) td.classList.add("active-col");
         if (row === selRow && col === selCol) td.classList.add("is-selected");
         if (cell.formula) td.classList.add("is-formula");
         if (cell.error) td.classList.add("is-error");
 
-        const input = document.createElement("input");
-        input.value = cell.text;
+        const useArea = isSceneTextCell(row, col);
+        const input = document.createElement(useArea ? "textarea" : "input");
+        if (!useArea) {
+          input.type = "text";
+        } else {
+          input.rows = 5;
+        }
+        const focusedHere =
+          selRow === row &&
+          selCol === col &&
+          (document.activeElement === formulaInput ||
+            document.activeElement === input);
+        input.value = focusedHere || useArea ? getRaw(row, col) : cell.text;
         input.setAttribute("aria-label", addressOf(row, col));
-        input.spellcheck = false;
+        input.spellcheck = useArea;
         input.autocomplete = "off";
 
         input.addEventListener("mousedown", () => {
@@ -425,7 +460,6 @@
 
         input.addEventListener("focus", () => {
           state.selected = { row, col };
-          state.activeCol = col;
           pendingFocus = null;
           input.value = getRaw(row, col);
           syncFormulaBar();
@@ -439,7 +473,6 @@
           pendingFocus = null;
           if (next) {
             state.selected = next;
-            state.activeCol = next.col;
             render();
             queueMicrotask(() => focusSelected());
             return;
@@ -449,7 +482,7 @@
         });
 
         input.addEventListener("keydown", (event) => {
-          if (event.key === "Enter") {
+          if (event.key === "Enter" && !event.shiftKey && !useArea) {
             event.preventDefault();
             setRaw(row, col, input.value);
             state.selected = {
@@ -495,18 +528,11 @@
 
   document.getElementById("add-var").addEventListener("click", () => {
     state.variables.push(`var_${state.variables.length + 1}`);
-    state.cells.push(Array(state.scenes.length).fill(""));
-    state.selected = { row: state.variables.length - 1, col: state.activeCol };
-    render();
-    focusSelected();
-  });
-
-  document.getElementById("add-scene").addEventListener("click", () => {
-    const col = state.scenes.length;
-    state.scenes.push(`Scene ${colLetter(col)}`);
-    state.cells.forEach((row) => row.push(""));
-    state.activeCol = col;
-    state.selected = { row: state.selected.row, col };
+    state.cells.push(["", "", ""]);
+    state.selected = {
+      row: state.variables.length - 1,
+      col: state.selected.col === SCENE ? BEFORE : state.selected.col,
+    };
     render();
     focusSelected();
   });
