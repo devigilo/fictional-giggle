@@ -5,16 +5,50 @@
   const SCENE = 1;
   const AFTER = 2;
 
+  const KIND = {
+    scene: "scene",
+    value: "value",
+    constrained: "constrained",
+    freeform: "freeform",
+  };
+
+  const KIND_LABEL = {
+    scene: "scene",
+    value: "value",
+    constrained: "constrained",
+    freeform: "freeform",
+  };
+
   const state = {
     sceneName: "Harbor road",
     // Row 0 = scene prose in column B; rows below = world variables in A/C
-    variables: ["scene", "note", "trust", "lantern", "path_open"],
+    variables: [
+      { name: "scene", kind: KIND.scene },
+      {
+        name: "note",
+        kind: KIND.constrained,
+        options: ["taken", "kept", "left behind"],
+      },
+      { name: "trust", kind: KIND.value },
+      {
+        name: "lantern",
+        kind: KIND.constrained,
+        options: ["lit", "dim", "out", "distant"],
+      },
+      { name: "path_open", kind: KIND.value },
+      { name: "aside", kind: KIND.freeform },
+    ],
     cells: [
       ["", "Fog presses the boards. A note waits under the lantern.", ""],
       ["taken", "", "kept"],
       ["1", "", "=A3+1"],
       ["lit", "", "lit"],
-      ["yes", "", '=IF(C3>=2,"yes","no")'],
+      ["yes", "", '=IF(A2="taken",IF(C3>=2,"yes","no"),"no")'],
+      [
+        "player might pocket the note",
+        "keep the fog soft here",
+        "if trust climbs, open the inland path",
+      ],
     ],
     selected: { row: 0, col: SCENE },
   };
@@ -46,6 +80,15 @@
       col = col * 26 + (letters.charCodeAt(i) - 64);
     }
     return { row: Number(match[2]) - 1, col: col - 1 };
+  }
+
+  function rowKind(row) {
+    return state.variables[row]?.kind || KIND.value;
+  }
+
+  function rowOptions(row) {
+    const opts = state.variables[row]?.options;
+    return Array.isArray(opts) ? opts.filter((o) => String(o).trim() !== "") : [];
   }
 
   function tokenize(expr) {
@@ -261,11 +304,29 @@
     if (row >= state.variables.length || col >= COLS.length) {
       throw new Error("Out of range");
     }
+    // Freeform notes never enter the formula graph.
+    if (rowKind(row) === KIND.freeform) {
+      throw new Error("Notes only");
+    }
     const key = `${row}:${col}`;
     if (stack.includes(key)) throw new Error("Cycle");
     if (valueCache.has(key)) return valueCache.get(key);
 
-    const result = evaluate(getRaw(row, col), getCellValue, stack.concat(key));
+    const raw = getRaw(row, col);
+    // Constrained rows are literal option picks — never formulas.
+    if (rowKind(row) === KIND.constrained) {
+      const asNum = Number(String(raw).trim());
+      const value =
+        String(raw).trim() !== "" &&
+        Number.isFinite(asNum) &&
+        /^-?\d+(\.\d+)?$/.test(String(raw).trim())
+          ? asNum
+          : String(raw ?? "");
+      valueCache.set(key, value);
+      return value;
+    }
+
+    const result = evaluate(raw, getCellValue, stack.concat(key));
     if (result.error) throw new Error(result.error);
     valueCache.set(key, result.value);
     return result.value;
@@ -287,8 +348,29 @@
     const display = [];
     for (let r = 0; r < state.variables.length; r += 1) {
       display[r] = [];
+      const kind = rowKind(r);
       for (let c = 0; c < COLS.length; c += 1) {
         const raw = getRaw(r, c);
+        if (kind === KIND.freeform) {
+          display[r][c] = {
+            raw,
+            text: String(raw ?? ""),
+            formula: false,
+            error: false,
+            notes: true,
+          };
+          continue;
+        }
+        if (kind === KIND.constrained) {
+          display[r][c] = {
+            raw,
+            text: String(raw ?? ""),
+            formula: false,
+            error: false,
+            constrained: true,
+          };
+          continue;
+        }
         try {
           display[r][c] = {
             raw,
@@ -317,11 +399,24 @@
       while (row.length < COLS.length) row.push("");
       if (row.length > COLS.length) row.length = COLS.length;
     });
+    state.variables.forEach((variable) => {
+      if (variable.kind === KIND.constrained && !Array.isArray(variable.options)) {
+        variable.options = ["yes", "no"];
+      }
+    });
   }
 
   function syncFormulaBar() {
     const { row, col } = state.selected;
+    const kind = rowKind(row);
     formulaRef.textContent = addressOf(row, col);
+    formulaInput.readOnly = kind === KIND.constrained;
+    formulaInput.placeholder =
+      kind === KIND.freeform
+        ? "Author note (never computed)"
+        : kind === KIND.constrained
+          ? "Pick from the dropdown"
+          : "Value or =A1+1";
     if (document.activeElement !== formulaInput) {
       formulaInput.value = getRaw(row, col);
     }
@@ -334,7 +429,7 @@
   function focusSelected() {
     const { row, col } = state.selected;
     const cell = tbody.children[row]?.children[col + 1];
-    const input = cell?.querySelector("input, textarea");
+    const input = cell?.querySelector("input, textarea, select");
     input?.focus();
     if (input && input.tagName === "INPUT") input.select();
   }
@@ -354,6 +449,179 @@
 
   function isSceneTextCell(row, col) {
     return col === SCENE && row === 0;
+  }
+
+  function parseOptionsText(text) {
+    return String(text)
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+  }
+
+  function addVariable(kind) {
+    const index = state.variables.length + 1;
+    if (kind === KIND.constrained) {
+      state.variables.push({
+        name: `choice_${index}`,
+        kind: KIND.constrained,
+        options: ["yes", "no"],
+      });
+      state.cells.push(["yes", "", "yes"]);
+    } else if (kind === KIND.freeform) {
+      state.variables.push({
+        name: `note_${index}`,
+        kind: KIND.freeform,
+      });
+      state.cells.push(["", "", ""]);
+    } else {
+      state.variables.push({
+        name: `var_${index}`,
+        kind: KIND.value,
+      });
+      state.cells.push(["", "", ""]);
+    }
+    state.selected = {
+      row: state.variables.length - 1,
+      col: state.selected.col === SCENE ? BEFORE : state.selected.col,
+    };
+    render();
+    focusSelected();
+  }
+
+  function bindCellEditor(input, row, col, useArea) {
+    input.addEventListener("mousedown", () => {
+      pendingFocus = { row, col };
+    });
+
+    input.addEventListener("focus", () => {
+      state.selected = { row, col };
+      pendingFocus = null;
+      if (input.tagName !== "SELECT") {
+        input.value = getRaw(row, col);
+      }
+      syncFormulaBar();
+      syncStanding();
+      highlightSelection(row, col);
+    });
+
+    const commit = (value) => {
+      setRaw(row, col, value);
+      const next = pendingFocus;
+      pendingFocus = null;
+      if (next) {
+        state.selected = next;
+        render();
+        queueMicrotask(() => focusSelected());
+        return;
+      }
+      render();
+      syncFormulaBar();
+    };
+
+    if (input.tagName === "SELECT") {
+      input.addEventListener("change", () => {
+        setRaw(row, col, input.value);
+        state.selected = { row, col };
+        render();
+        queueMicrotask(() => {
+          highlightSelection(row, col);
+          syncFormulaBar();
+        });
+      });
+      return;
+    }
+
+    input.addEventListener("blur", () => {
+      commit(input.value);
+    });
+
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" && !event.shiftKey && !useArea) {
+        event.preventDefault();
+        setRaw(row, col, input.value);
+        state.selected = {
+          row: Math.min(row + 1, state.variables.length - 1),
+          col,
+        };
+        render();
+        queueMicrotask(() => focusSelected());
+      } else if (event.key === "Escape") {
+        input.value = getRaw(row, col);
+        input.blur();
+      }
+    });
+  }
+
+  function renderRowLabel(row, variable) {
+    const label = document.createElement("td");
+    label.className = "row-label kind-" + variable.kind;
+
+    const stack = document.createElement("div");
+    stack.className = "row-label-stack";
+
+    const nameInput = document.createElement("input");
+    nameInput.className = "row-name";
+    nameInput.value = variable.name;
+    nameInput.setAttribute("aria-label", `Variable row ${row + 1}`);
+    nameInput.addEventListener("change", () => {
+      state.variables[row].name = nameInput.value.trim() || `var_${row + 1}`;
+    });
+    stack.appendChild(nameInput);
+
+    const meta = document.createElement("div");
+    meta.className = "row-kind";
+    meta.textContent = KIND_LABEL[variable.kind] || variable.kind;
+    stack.appendChild(meta);
+
+    if (variable.kind === KIND.constrained) {
+      const optionsInput = document.createElement("input");
+      optionsInput.className = "row-options";
+      optionsInput.value = (variable.options || []).join(", ");
+      optionsInput.placeholder = "options, comma-separated";
+      optionsInput.setAttribute("aria-label", `${variable.name} options`);
+      optionsInput.title = "Author-defined dropdown options";
+      optionsInput.addEventListener("change", () => {
+        const next = parseOptionsText(optionsInput.value);
+        state.variables[row].options = next.length ? next : ["yes", "no"];
+        // Keep cell values; orphan picks stay visible until changed.
+        render();
+      });
+      stack.appendChild(optionsInput);
+    }
+
+    label.appendChild(stack);
+    return label;
+  }
+
+  function renderConstrainedSelect(row, col, raw) {
+    const select = document.createElement("select");
+    select.className = "cell-select";
+    select.setAttribute("aria-label", addressOf(row, col));
+
+    const options = rowOptions(row);
+    const current = String(raw ?? "");
+    const blank = document.createElement("option");
+    blank.value = "";
+    blank.textContent = "—";
+    select.appendChild(blank);
+
+    const seen = new Set();
+    options.forEach((opt) => {
+      const option = document.createElement("option");
+      option.value = opt;
+      option.textContent = opt;
+      select.appendChild(option);
+      seen.add(opt);
+    });
+    if (current && !seen.has(current)) {
+      const orphan = document.createElement("option");
+      orphan.value = current;
+      orphan.textContent = current;
+      select.appendChild(orphan);
+    }
+    select.value = current;
+    bindCellEditor(select, row, col, false);
+    return select;
   }
 
   function render() {
@@ -411,18 +679,10 @@
     tbody.innerHTML = "";
     state.variables.forEach((variable, row) => {
       const tr = document.createElement("tr");
+      tr.classList.add("kind-" + variable.kind);
       if (row === 0) tr.classList.add("scene-row");
 
-      const label = document.createElement("td");
-      label.className = "row-label";
-      const labelInput = document.createElement("input");
-      labelInput.value = variable;
-      labelInput.setAttribute("aria-label", `Variable row ${row + 1}`);
-      labelInput.addEventListener("change", () => {
-        state.variables[row] = labelInput.value.trim() || `var_${row + 1}`;
-      });
-      label.appendChild(labelInput);
-      tr.appendChild(label);
+      tr.appendChild(renderRowLabel(row, variable));
 
       COLS.forEach((_, col) => {
         const cell = display[row][col];
@@ -431,72 +691,45 @@
           "cell" +
           (col === SCENE ? " scene-cell" : " state-cell") +
           (col === BEFORE ? " before-cell" : "") +
-          (col === AFTER ? " after-cell" : "");
+          (col === AFTER ? " after-cell" : "") +
+          (variable.kind === KIND.constrained ? " constrained-cell" : "") +
+          (variable.kind === KIND.freeform ? " freeform-cell" : "");
         if (col === selCol) td.classList.add("active-col");
         if (row === selRow && col === selCol) td.classList.add("is-selected");
         if (cell.formula) td.classList.add("is-formula");
         if (cell.error) td.classList.add("is-error");
 
-        const useArea = isSceneTextCell(row, col);
+        if (variable.kind === KIND.constrained) {
+          td.appendChild(renderConstrainedSelect(row, col, cell.raw));
+          tr.appendChild(td);
+          return;
+        }
+
+        const useArea =
+          isSceneTextCell(row, col) || variable.kind === KIND.freeform;
         const input = document.createElement(useArea ? "textarea" : "input");
         if (!useArea) {
           input.type = "text";
         } else {
-          input.rows = 5;
+          input.rows = variable.kind === KIND.freeform ? 2 : 5;
         }
         const focusedHere =
           selRow === row &&
           selCol === col &&
           (document.activeElement === formulaInput ||
             document.activeElement === input);
-        input.value = focusedHere || useArea ? getRaw(row, col) : cell.text;
+        input.value =
+          focusedHere || useArea || variable.kind === KIND.freeform
+            ? getRaw(row, col)
+            : cell.text;
         input.setAttribute("aria-label", addressOf(row, col));
         input.spellcheck = useArea;
         input.autocomplete = "off";
+        if (variable.kind === KIND.freeform) {
+          input.placeholder = "Author note";
+        }
 
-        input.addEventListener("mousedown", () => {
-          pendingFocus = { row, col };
-        });
-
-        input.addEventListener("focus", () => {
-          state.selected = { row, col };
-          pendingFocus = null;
-          input.value = getRaw(row, col);
-          syncFormulaBar();
-          syncStanding();
-          highlightSelection(row, col);
-        });
-
-        input.addEventListener("blur", () => {
-          setRaw(row, col, input.value);
-          const next = pendingFocus;
-          pendingFocus = null;
-          if (next) {
-            state.selected = next;
-            render();
-            queueMicrotask(() => focusSelected());
-            return;
-          }
-          render();
-          syncFormulaBar();
-        });
-
-        input.addEventListener("keydown", (event) => {
-          if (event.key === "Enter" && !event.shiftKey && !useArea) {
-            event.preventDefault();
-            setRaw(row, col, input.value);
-            state.selected = {
-              row: Math.min(row + 1, state.variables.length - 1),
-              col,
-            };
-            render();
-            queueMicrotask(() => focusSelected());
-          } else if (event.key === "Escape") {
-            input.value = getRaw(row, col);
-            input.blur();
-          }
-        });
-
+        bindCellEditor(input, row, col, useArea);
         td.appendChild(input);
         tr.appendChild(td);
       });
@@ -515,6 +748,7 @@
   formulaInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
+      if (rowKind(state.selected.row) === KIND.constrained) return;
       setRaw(state.selected.row, state.selected.col, formulaInput.value);
       render();
       focusSelected();
@@ -522,19 +756,24 @@
   });
 
   formulaInput.addEventListener("blur", () => {
+    if (rowKind(state.selected.row) === KIND.constrained) {
+      syncFormulaBar();
+      return;
+    }
     setRaw(state.selected.row, state.selected.col, formulaInput.value);
     render();
   });
 
   document.getElementById("add-var").addEventListener("click", () => {
-    state.variables.push(`var_${state.variables.length + 1}`);
-    state.cells.push(["", "", ""]);
-    state.selected = {
-      row: state.variables.length - 1,
-      col: state.selected.col === SCENE ? BEFORE : state.selected.col,
-    };
-    render();
-    focusSelected();
+    addVariable(KIND.value);
+  });
+
+  document.getElementById("add-constrained").addEventListener("click", () => {
+    addVariable(KIND.constrained);
+  });
+
+  document.getElementById("add-freeform").addEventListener("click", () => {
+    addVariable(KIND.freeform);
   });
 
   render();
