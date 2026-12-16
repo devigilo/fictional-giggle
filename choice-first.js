@@ -47,12 +47,16 @@
 
   const state = {
     cards: [],
+    activeIndex: 0,
     drawOrder: [],
     drawPos: 0,
   };
 
-  const grid = document.getElementById("card-grid");
+  const slot = document.getElementById("card-slot");
+  const positionEl = document.getElementById("card-position");
   const drawBtn = document.getElementById("draw-card");
+  const prevBtn = document.getElementById("prev-card");
+  const nextBtn = document.getElementById("next-card");
 
   function shuffle(list) {
     const order = list.slice();
@@ -78,6 +82,7 @@
     state.cards = order.slice(0, INITIAL_COUNT).map((idx, n) =>
       makeCard(CANDIDATES[idx], `seed-${n}`)
     );
+    state.activeIndex = 0;
     // Draw unused first, then recycle the seeded set
     state.drawOrder = order.slice(INITIAL_COUNT).concat(order.slice(0, INITIAL_COUNT));
     state.drawPos = 0;
@@ -93,82 +98,107 @@
     return makeCard(CANDIDATES[idx], `card-${Date.now()}-${state.cards.length}`);
   }
 
-  function render() {
-    grid.innerHTML = "";
-    state.cards.forEach((card, index) => {
-      const article = document.createElement("article");
-      article.className = "candidate";
-      article.style.animationDelay = `${Math.min(index, 6) * 0.05}s`;
-      article.dataset.id = card.id;
-
-      const head = document.createElement("div");
-      head.className = "candidate-head";
-      const indexEl = document.createElement("span");
-      indexEl.className = "candidate-index";
-      indexEl.textContent = `Card ${String(index + 1).padStart(2, "0")}`;
-      const tagEl = document.createElement("span");
-      tagEl.className = "candidate-tag";
-      tagEl.textContent = card.tag;
-      head.append(indexEl, tagEl);
-
-      const choices = document.createElement("div");
-      choices.className = "choices-block";
-
-      ["a", "b"].forEach((key, choiceIndex) => {
-        const field = document.createElement("div");
-        field.className = "choice-field";
-        const label = document.createElement("label");
-        const inputId = `${card.id}-choice-${key}`;
-        label.htmlFor = inputId;
-        label.textContent = `Choice ${choiceIndex + 1}`;
-        const input = document.createElement("input");
-        input.id = inputId;
-        input.type = "text";
-        input.value = card[key];
-        input.setAttribute(
-          "aria-label",
-          `Card ${index + 1} choice ${choiceIndex + 1}`
-        );
-        input.addEventListener("input", () => {
-          card[key] = input.value;
-        });
-        field.append(label, input);
-        choices.appendChild(field);
-      });
-
-      const scenario = document.createElement("div");
-      scenario.className = "scenario-field";
-      const scenarioLabel = document.createElement("label");
-      const scenarioId = `${card.id}-scenario`;
-      scenarioLabel.htmlFor = scenarioId;
-      scenarioLabel.textContent = "Scenario (yours to invent)";
-      const textarea = document.createElement("textarea");
-      textarea.id = scenarioId;
-      textarea.rows = 4;
-      textarea.placeholder =
-        "What situation would put a player in front of these two choices?";
-      textarea.value = card.scenario;
-      textarea.setAttribute(
-        "aria-label",
-        `Card ${index + 1} scenario — invent the eliciting situation`
-      );
-      textarea.addEventListener("input", () => {
-        card.scenario = textarea.value;
-      });
-      const note = document.createElement("p");
-      note.className = "scenario-note";
-      note.textContent = "Eliciting scene withheld — write into the blank.";
-      scenario.append(scenarioLabel, textarea, note);
-
-      article.append(head, choices, scenario);
-      grid.appendChild(article);
-    });
+  function updateChrome() {
+    const total = state.cards.length;
+    const current = total === 0 ? 0 : state.activeIndex + 1;
+    positionEl.textContent = `Card ${String(current).padStart(2, "0")} of ${String(total).padStart(2, "0")}`;
+    const alone = total <= 1;
+    prevBtn.disabled = alone;
+    nextBtn.disabled = alone;
   }
+
+  function render() {
+    slot.innerHTML = "";
+    updateChrome();
+
+    if (state.cards.length === 0) {
+      return;
+    }
+
+    const index = state.activeIndex;
+    const card = state.cards[index];
+    const article = document.createElement("article");
+    article.className = "candidate";
+    article.dataset.id = card.id;
+
+    const head = document.createElement("div");
+    head.className = "candidate-head";
+    const indexEl = document.createElement("span");
+    indexEl.className = "candidate-index";
+    indexEl.textContent = `Card ${String(index + 1).padStart(2, "0")}`;
+    const tagEl = document.createElement("span");
+    tagEl.className = "candidate-tag";
+    tagEl.textContent = card.tag;
+    head.append(indexEl, tagEl);
+
+    const choices = document.createElement("div");
+    choices.className = "choices-block";
+
+    ["a", "b"].forEach((key, choiceIndex) => {
+      const field = document.createElement("div");
+      field.className = "choice-field";
+      const label = document.createElement("label");
+      const inputId = `${card.id}-choice-${key}`;
+      label.htmlFor = inputId;
+      label.textContent = `Choice ${choiceIndex + 1}`;
+      const input = document.createElement("input");
+      input.id = inputId;
+      input.type = "text";
+      input.value = card[key];
+      input.setAttribute(
+        "aria-label",
+        `Card ${index + 1} choice ${choiceIndex + 1}`
+      );
+      input.addEventListener("input", () => {
+        card[key] = input.value;
+      });
+      field.append(label, input);
+      choices.appendChild(field);
+    });
+
+    const scenario = document.createElement("div");
+    scenario.className = "scenario-field";
+    const scenarioLabel = document.createElement("label");
+    const scenarioId = `${card.id}-scenario`;
+    scenarioLabel.htmlFor = scenarioId;
+    scenarioLabel.textContent = "Scenario (yours to invent)";
+    const textarea = document.createElement("textarea");
+    textarea.id = scenarioId;
+    textarea.rows = 4;
+    textarea.placeholder =
+      "What situation would put a player in front of these two choices?";
+    textarea.value = card.scenario;
+    textarea.setAttribute(
+      "aria-label",
+      `Card ${index + 1} scenario — invent the eliciting situation`
+    );
+    textarea.addEventListener("input", () => {
+      card.scenario = textarea.value;
+    });
+    const note = document.createElement("p");
+    note.className = "scenario-note";
+    note.textContent = "Eliciting scene withheld — write into the blank.";
+    scenario.append(scenarioLabel, textarea, note);
+
+    article.append(head, choices, scenario);
+    slot.appendChild(article);
+  }
+
+  function showRelative(delta) {
+    const total = state.cards.length;
+    if (total === 0) return;
+    state.activeIndex = (state.activeIndex + delta + total) % total;
+    render();
+  }
+
+  prevBtn.addEventListener("click", () => showRelative(-1));
+  nextBtn.addEventListener("click", () => showRelative(1));
 
   drawBtn.addEventListener("click", () => {
     state.cards.push(nextFromPool());
+    state.activeIndex = state.cards.length - 1;
     render();
-    grid.lastElementChild?.querySelector("textarea")?.focus();
+    slot.querySelector("textarea")?.focus();
   });
 
   seedCards();

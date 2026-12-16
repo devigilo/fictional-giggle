@@ -46,8 +46,8 @@
     <main class="choice-main">
       <div class="choice-toolbar">
         <p class="sheet-hint">
-          Scenario fields start blank on purpose — the eliciting prose is
-          withheld. Fill in what would put a player in front of these options.
+          One card at a time. Scenario starts blank on purpose — invent the
+          situation that would put a player in front of these options.
         </p>
         <div class="sheet-actions">
           <button type="button" class="btn ghost small" id="draw-card">
@@ -56,13 +56,31 @@
         </div>
       </div>
 
-      <div
-        class="card-grid"
-        id="card-grid"
-        aria-live="polite"
-        aria-label="Candidate choice cards"
-      >
-        <!-- filled by script -->
+      <div class="card-stage" aria-label="Candidate choice cards">
+        <div class="card-cycle" role="group" aria-label="Cycle cards">
+          <button
+            type="button"
+            class="btn ghost small"
+            id="prev-card"
+            aria-label="Previous card"
+          >
+            Previous
+          </button>
+          <p class="card-position" id="card-position" aria-live="polite">
+            Card 01 of 01
+          </p>
+          <button
+            type="button"
+            class="btn ghost small"
+            id="next-card"
+            aria-label="Next card"
+          >
+            Next
+          </button>
+        </div>
+        <div class="card-slot" id="card-slot" aria-live="polite">
+          <!-- filled by script -->
+        </div>
       </div>
     </main>
 
