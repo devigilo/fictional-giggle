@@ -31,9 +31,9 @@
           <h1>IF Sheet</h1>
           <p class="sheet-lede">
             Three columns: world state <em>before</em>, the <em>scene</em> you’re
-            in, then state <em>after</em>. Rows are variables — values with
-            formulas, constrained picks, or freeform notes. Write from inside
-            the path.
+            in, then state <em>after</em>. On variable rows, the seam cell between
+            before and after answers <em>what changed?</em> Rows are values with
+            formulas, constrained picks, or freeform notes.
           </p>
         </div>
         <nav class="sheet-nav" aria-label="Experiment pages">
@@ -63,6 +63,8 @@
         <p class="sheet-hint" id="standing-hint">
           Standing in <strong id="active-scene-label">Harbor road</strong> —
           after can read before (<code>A</code>) and earlier rows.
+          Column <code>B</code> on variable rows: answer <em>what changed?</em>
+          Differing before/after values are highlighted.
         </p>
         <div class="sheet-actions">
           <button type="button" class="btn ghost small" id="add-var">Add value</button>
@@ -84,11 +86,14 @@
 
       <p class="sheet-legend">
         <strong>A</strong> before · <strong>B</strong> scene · <strong>C</strong> after.
+        <code>B1</code> is scene prose; other <strong>B</strong> cells are the
+        before/after seam — write <em>what changed?</em>
         <strong>Value</strong> rows take plain values or formulas
         (<code>=A3+1</code>, <code>=IF(C3&gt;=2,"yes","no")</code>).
-        <strong>Constrained</strong> rows use author-defined dropdowns that feed
-        those formulas.
+        <strong>Constrained</strong> rows use author-defined dropdowns in
+        before/after; the seam stays free text for what changed.
         <strong>Freeform</strong> rows are author notes only — never computed.
+        Highlighted cells mark where before and after differ.
       </p>
     </main>
 

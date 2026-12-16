@@ -40,10 +40,10 @@
     ],
     cells: [
       ["", "Fog presses the boards. A note waits under the lantern.", ""],
-      ["taken", "", "kept"],
-      ["1", "", "=A3+1"],
+      ["taken", "kept instead of left behind", "kept"],
+      ["1", "climbs by one in this beat", "=A3+1"],
       ["lit", "", "lit"],
-      ["yes", "", '=IF(A2="taken",IF(C3>=2,"yes","no"),"no")'],
+      ["yes", "opens once the note is taken and trust is high", '=IF(A2="taken",IF(C3>=2,"yes","no"),"no")'],
       [
         "player might pocket the note",
         "keep the fog soft here",
@@ -409,10 +409,12 @@
   function syncFormulaBar() {
     const { row, col } = state.selected;
     const kind = rowKind(row);
+    const seam = isSeamCell(row, col);
     formulaRef.textContent = addressOf(row, col);
-    formulaInput.readOnly = kind === KIND.constrained;
-    formulaInput.placeholder =
-      kind === KIND.freeform
+    formulaInput.readOnly = kind === KIND.constrained && !seam;
+    formulaInput.placeholder = seam
+      ? "What changed? (before → after)"
+      : kind === KIND.freeform
         ? "Author note (never computed)"
         : kind === KIND.constrained
           ? "Pick from the dropdown"
@@ -449,6 +451,25 @@
 
   function isSceneTextCell(row, col) {
     return col === SCENE && row === 0;
+  }
+
+  function isSeamCell(row, col) {
+    return col === SCENE && rowKind(row) !== KIND.scene;
+  }
+
+  function valuesDiffer(beforeText, afterText) {
+    return String(beforeText ?? "") !== String(afterText ?? "");
+  }
+
+  function rowHasDiff(display, row) {
+    const kind = rowKind(row);
+    // Only world-state rows: scene prose and freeform notes are not diffs.
+    if (kind !== KIND.value && kind !== KIND.constrained) return false;
+    const before = display[row]?.[BEFORE];
+    const after = display[row]?.[AFTER];
+    if (!before || !after) return false;
+    if (before.error || after.error) return false;
+    return valuesDiffer(before.text, after.text);
   }
 
   function parseOptionsText(text) {
@@ -684,34 +705,52 @@
 
       tr.appendChild(renderRowLabel(row, variable));
 
+      const differs = rowHasDiff(display, row);
+      if (differs) tr.classList.add("has-diff");
+
       COLS.forEach((_, col) => {
         const cell = display[row][col];
+        const seam = isSeamCell(row, col);
         const td = document.createElement("td");
         td.className =
           "cell" +
           (col === SCENE ? " scene-cell" : " state-cell") +
           (col === BEFORE ? " before-cell" : "") +
           (col === AFTER ? " after-cell" : "") +
-          (variable.kind === KIND.constrained ? " constrained-cell" : "") +
+          (seam ? " seam-cell" : "") +
+          (variable.kind === KIND.constrained && !seam
+            ? " constrained-cell"
+            : "") +
           (variable.kind === KIND.freeform ? " freeform-cell" : "");
         if (col === selCol) td.classList.add("active-col");
         if (row === selRow && col === selCol) td.classList.add("is-selected");
         if (cell.formula) td.classList.add("is-formula");
         if (cell.error) td.classList.add("is-error");
+        if (differs && (col === BEFORE || col === AFTER || seam)) {
+          td.classList.add("is-diff");
+        }
 
-        if (variable.kind === KIND.constrained) {
+        // Constrained picks apply to before/after state only; the seam answers
+        // “what changed?” in plain text.
+        if (variable.kind === KIND.constrained && !seam) {
           td.appendChild(renderConstrainedSelect(row, col, cell.raw));
           tr.appendChild(td);
           return;
         }
 
         const useArea =
-          isSceneTextCell(row, col) || variable.kind === KIND.freeform;
+          isSceneTextCell(row, col) ||
+          variable.kind === KIND.freeform ||
+          seam;
         const input = document.createElement(useArea ? "textarea" : "input");
         if (!useArea) {
           input.type = "text";
         } else {
-          input.rows = variable.kind === KIND.freeform ? 2 : 5;
+          input.rows = isSceneTextCell(row, col)
+            ? 5
+            : seam || variable.kind === KIND.freeform
+              ? 2
+              : 5;
         }
         const focusedHere =
           selRow === row &&
@@ -722,10 +761,15 @@
           focusedHere || useArea || variable.kind === KIND.freeform
             ? getRaw(row, col)
             : cell.text;
-        input.setAttribute("aria-label", addressOf(row, col));
+        input.setAttribute(
+          "aria-label",
+          seam ? `${addressOf(row, col)} — what changed?` : addressOf(row, col)
+        );
         input.spellcheck = useArea;
         input.autocomplete = "off";
-        if (variable.kind === KIND.freeform) {
+        if (seam) {
+          input.placeholder = "What changed?";
+        } else if (variable.kind === KIND.freeform) {
           input.placeholder = "Author note";
         }
 
@@ -748,19 +792,21 @@
   formulaInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
-      if (rowKind(state.selected.row) === KIND.constrained) return;
-      setRaw(state.selected.row, state.selected.col, formulaInput.value);
+      const { row, col } = state.selected;
+      if (rowKind(row) === KIND.constrained && !isSeamCell(row, col)) return;
+      setRaw(row, col, formulaInput.value);
       render();
       focusSelected();
     }
   });
 
   formulaInput.addEventListener("blur", () => {
-    if (rowKind(state.selected.row) === KIND.constrained) {
+    const { row, col } = state.selected;
+    if (rowKind(row) === KIND.constrained && !isSeamCell(row, col)) {
       syncFormulaBar();
       return;
     }
-    setRaw(state.selected.row, state.selected.col, formulaInput.value);
+    setRaw(row, col, formulaInput.value);
     render();
   });
 
